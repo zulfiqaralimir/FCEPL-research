@@ -3,7 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { BarsIcon, BuildingIcon, GridIcon, NewsIcon, TrendIcon } from "./Icons";
+import { BarsIcon, BuildingIcon, GlobeIcon, GridIcon, NewsIcon, TrendIcon } from "./Icons";
 
 type Item = { href: string; label: string; Icon: typeof GridIcon; children?: { href: string; label: string; external?: boolean }[] };
 
@@ -42,6 +42,12 @@ const items: Item[] = [
   },
   { href: "/financials", label: "Financials", Icon: BarsIcon },
   { href: "/news", label: "News", Icon: NewsIcon },
+  {
+    href: "/impacts/mergers-acquisitions",
+    label: "Impacts",
+    Icon: GlobeIcon,
+    children: [{ href: "/impacts/mergers-acquisitions", label: "Mergers & Acquisitions in Pakistan" }],
+  },
   { href: "/dashboard", label: "Dashboard", Icon: GridIcon },
 ];
 

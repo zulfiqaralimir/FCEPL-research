@@ -30,7 +30,15 @@ const items: Item[] = [
       { href: "/payouts", label: "Payouts" },
     ],
   },
-  { href: "/price-analysis", label: "Price Analysis", Icon: TrendIcon },
+  {
+    href: "/price-analysis",
+    label: "Price Analysis",
+    Icon: TrendIcon,
+    children: [
+      { href: "/price-analysis", label: "Overview" },
+      { href: "/key-levels", label: "Key Levels" },
+    ],
+  },
   { href: "/financials", label: "Financials", Icon: BarsIcon },
   { href: "/news", label: "News", Icon: NewsIcon },
   { href: "/dashboard", label: "Dashboard", Icon: GridIcon },

@@ -1,6 +1,6 @@
 // app/brands/page.tsx
 import Image from "next/image";
-import Product3D from "@/components/Product3D";
+import MilkReveal from "@/components/MilkReveal";
 
 // Brand facts come from the Directors' Report in the Q3 2026 filing (company overview and segment review).
 const brands = [
@@ -48,7 +48,7 @@ export default function BrandsPage() {
               Official brands page ↗
             </a>
           </div>
-          <Product3D src="/olpers-250ml.png" alt="Olper's Full Cream Milk 250 ml pack" width={282} height={466} />
+          <MilkReveal />
         </div>
       </section>
 

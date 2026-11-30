@@ -3,11 +3,11 @@
 import Image from "next/image";
 import { useRef, useState, type PointerEvent } from "react";
 
-type Props = { src: string; alt: string; width: number; height: number };
+type Props = { src: string; alt: string; width: number; height: number; hidden?: boolean };
 
 // A "studio render" style product shot: perspective tilt that follows the pointer, a floating idle
 // turntable sway, a moving specular glare, a spinning light disc, soft ground shadow and reflection.
-export default function Product3D({ src, alt, width, height }: Props) {
+export default function Product3D({ src, alt, width, height, hidden = false }: Props) {
   const stage = useRef<HTMLDivElement>(null);
   const [p, setP] = useState<{ x: number; y: number } | null>(null);
 
@@ -28,7 +28,7 @@ export default function Product3D({ src, alt, width, height }: Props) {
       ref={stage}
       onPointerMove={move}
       onPointerLeave={() => setP(null)}
-      className="relative mx-auto flex h-[30rem] w-full max-w-md select-none items-center justify-center"
+      className="relative mx-auto flex h-[34rem] w-full max-w-md select-none items-center justify-center"
       style={{ perspective: "1100px" }}
     >
       {/* glow behind */}
@@ -41,7 +41,7 @@ export default function Product3D({ src, alt, width, height }: Props) {
       <div className="p3d-shadow absolute bottom-12 h-6 w-48 rounded-[50%] bg-black/70 blur-xl" />
 
       {/* floating product */}
-      <div className="p3d-float relative" style={{ transformStyle: "preserve-3d" }}>
+      <div className="p3d-float relative" style={{ transformStyle: "preserve-3d", opacity: hidden ? 0 : 1, transition: "opacity .5s ease" }}>
         <div className={p ? "" : "p3d-sway"} style={{ transformStyle: "preserve-3d", ...tilt }}>
           <div className="relative" style={{ WebkitBoxReflect: "below 4px linear-gradient(transparent 62%, rgba(255,255,255,.22))" } as React.CSSProperties}>
             <Image
@@ -51,7 +51,7 @@ export default function Product3D({ src, alt, width, height }: Props) {
               height={height}
               priority
               draggable={false}
-              className="h-auto w-56 drop-shadow-[0_30px_40px_rgba(0,0,0,.55)] sm:w-64"
+              className="h-auto w-56 drop-shadow-[0_30px_40px_rgba(0,0,0,.55)]"
             />
             <div className={`pointer-events-none absolute inset-0 mix-blend-soft-light ${p ? "" : "p3d-glare"}`} style={{ ...maskStyle, ...glare }} />
           </div>

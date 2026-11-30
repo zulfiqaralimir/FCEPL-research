@@ -92,3 +92,60 @@ export async function getQuote(): Promise<Quote> {
 
 export const fmt = (n: number, d = 2) =>
   n.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+
+// ---------- Announcements ----------
+
+export type Announcement = {
+  date: string;
+  title: string;
+  category: string;
+  pdf?: string;
+  ts: number;
+};
+
+const ORIGIN = "https://dps.psx.com.pk";
+const CATEGORIES = ["Financial Results", "Board Meetings", "Others"];
+
+const clean = (s: string) =>
+  s
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/\s+/g, " ")
+    .trim();
+
+export async function getAnnouncements(): Promise<{ items: Announcement[]; live: boolean }> {
+  try {
+    const res = await fetch(`${ORIGIN}/company/FCEPL`, {
+      headers: { "User-Agent": "Mozilla/5.0 (compatible; FCEPL-research)" },
+      next: { revalidate: 3600 },
+    });
+    if (!res.ok) throw new Error(`PSX ${res.status}`);
+    const html = await res.text();
+    const start = html.indexOf('id="announcementsTab"');
+    if (start < 0) throw new Error("announcements not found");
+
+    const items: Announcement[] = [];
+    const panels = html.slice(start).split('<div class="tabs__panel" data-name="').slice(1);
+    for (const panel of panels) {
+      const category = panel.slice(0, panel.indexOf('"'));
+      if (!CATEGORIES.includes(category)) continue;
+      const rows = panel.split("<tr>").slice(1);
+      for (const row of rows) {
+        const cells = row.split("</td>");
+        if (cells.length < 3) continue;
+        const date = clean(cells[0]);
+        const title = clean(cells[1]);
+        const href = cells[2].match(/href="(\/download\/[^"]+\.pdf)"/)?.[1];
+        const ts = Date.parse(date);
+        if (!date || !title || Number.isNaN(ts)) continue;
+        items.push({ date, title, category, pdf: href ? ORIGIN + href : undefined, ts });
+      }
+    }
+    if (items.length === 0) throw new Error("no announcements parsed");
+    items.sort((a, b) => b.ts - a.ts);
+    return { items, live: true };
+  } catch {
+    return { items: [], live: false };
+  }
+}

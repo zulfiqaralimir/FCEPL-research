@@ -1,4 +1,4 @@
-import { BarsIcon, BuildingIcon, ExternalIcon, FileIcon, GlobeIcon } from "./Icons";
+import { BarsIcon, BuildingIcon, ExternalIcon, FileIcon, GlobeIcon, NewsIcon } from "./Icons";
 
 const sources = [
   {
@@ -36,7 +36,7 @@ export default function Sources() {
           Always cross-check figures against the primary source.
         </p>
 
-        <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-2">
           {sources.map(({ title, desc, href, Icon }) => (
             <a
               key={href}

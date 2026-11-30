@@ -1,12 +1,12 @@
 // app/price-analysis/page.tsx
 // Figures below are the snapshot shown on the Stock page; update both together.
-const low52 = 57.12;
-const high52 = 100.0;
-const ldcp = 85.05;
-const dayLow = 84.05;
-const dayHigh = 87.5;
-const cbLow = 76.55;
-const cbHigh = 93.56;
+const low52 = 63.86;
+const high52 = 162.25;
+const price = 157.5;
+const dayLow = 151.9;
+const dayHigh = 162.25;
+const cbLow = 136.66;
+const cbHigh = 167.02;
 
 const pct = (v: number, lo: number, hi: number) => ((v - lo) / (hi - lo)) * 100;
 
@@ -37,19 +37,19 @@ export default function PriceAnalysisPage() {
         Where FCEPL trades in its range
       </h1>
       <p className="mt-3 max-w-2xl text-slate-600">
-        Reference price is the last day close (LDCP) of {ldcp.toFixed(2)} PKR.
+        Last traded price of {price.toFixed(2)} PKR (PSX, 30 Nov 2026, 2:25 PM).
       </p>
 
       <div className="mt-10 grid gap-6 md:grid-cols-3">
-        <Range title="52-week range" lo={low52} hi={high52} mark={ldcp} label={`${pct(ldcp, low52, high52).toFixed(0)}% of range`} />
-        <Range title="Day range" lo={dayLow} hi={dayHigh} mark={ldcp} label={`${pct(ldcp, dayLow, dayHigh).toFixed(0)}% of range`} />
-        <Range title="Circuit breaker band" lo={cbLow} hi={cbHigh} mark={ldcp} label={`${pct(ldcp, cbLow, cbHigh).toFixed(0)}% of band`} />
+        <Range title="52-week range" lo={low52} hi={high52} mark={price} label={`${pct(price, low52, high52).toFixed(0)}% of range`} />
+        <Range title="Day range" lo={dayLow} hi={dayHigh} mark={price} label={`${pct(price, dayLow, dayHigh).toFixed(0)}% of range`} />
+        <Range title="Circuit breaker band" lo={cbLow} hi={cbHigh} mark={price} label={`${pct(price, cbLow, cbHigh).toFixed(0)}% of band`} />
       </div>
 
       <div className="mt-6 grid gap-4 rounded-2xl bg-slate-950 p-6 text-slate-200 md:grid-cols-3">
-        <div><p className="text-sm text-slate-400">Below 52-week high</p><p className="text-2xl text-white">{(((high52 - ldcp) / high52) * 100).toFixed(1)}%</p></div>
-        <div><p className="text-sm text-slate-400">Above 52-week low</p><p className="text-2xl text-white">{(((ldcp - low52) / low52) * 100).toFixed(1)}%</p></div>
-        <div><p className="text-sm text-slate-400">Day range width</p><p className="text-2xl text-white">{(((dayHigh - dayLow) / ldcp) * 100).toFixed(1)}%</p></div>
+        <div><p className="text-sm text-slate-400">Below 52-week high</p><p className="text-2xl text-white">{(((high52 - price) / high52) * 100).toFixed(1)}%</p></div>
+        <div><p className="text-sm text-slate-400">Above 52-week low</p><p className="text-2xl text-white">{(((price - low52) / low52) * 100).toFixed(1)}%</p></div>
+        <div><p className="text-sm text-slate-400">Day range width</p><p className="text-2xl text-white">{(((dayHigh - dayLow) / price) * 100).toFixed(1)}%</p></div>
       </div>
     </div>
   );

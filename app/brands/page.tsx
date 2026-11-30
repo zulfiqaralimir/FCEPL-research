@@ -1,5 +1,6 @@
 // app/brands/page.tsx
 import Image from "next/image";
+import Product3D from "@/components/Product3D";
 
 // Brand facts come from the Directors' Report in the Q3 2026 filing (company overview and segment review).
 const brands = [
@@ -47,16 +48,7 @@ export default function BrandsPage() {
               Official brands page ↗
             </a>
           </div>
-          <div className="overflow-hidden rounded-2xl border border-white/10 shadow-2xl shadow-emerald-500/10">
-            <Image
-              src="/brands.webp"
-              alt="FrieslandCampina Engro brands: Olper's milk, cream and tea creamer, Omore Kulfa, Tarang and more"
-              width={746}
-              height={486}
-              className="h-auto w-full transition duration-700 hover:scale-105"
-              priority
-            />
-          </div>
+          <Product3D src="/olpers-250ml.png" alt="Olper's Full Cream Milk 250 ml pack" width={282} height={466} />
         </div>
       </section>
 
@@ -74,6 +66,15 @@ export default function BrandsPage() {
               <p className="mt-4 text-sm font-medium text-emerald-700">{b.stat}</p>
             </div>
           ))}
+        </div>
+        <div className="mt-12 overflow-hidden rounded-2xl border border-slate-200 shadow-xl">
+          <Image
+            src="/brands.webp"
+            alt="The FrieslandCampina Engro range: Olper's milk, cream and tea creamer, Omore Kulfa, Tarang and more"
+            width={746}
+            height={486}
+            className="kenburns h-auto w-full"
+          />
         </div>
         <p className="mt-8 text-sm text-slate-500">
           Source: Directors&apos; Report, 3rd Quarterly Report 2026. Product photo: FrieslandCampina Pakistan.

@@ -15,11 +15,11 @@ const K = W / 282;
 const GW = Math.round(132 * K); // 105
 const GH = Math.round(289 * K); // 230
 
-const TOTAL_MS = 8000; // keep in sync with the 8s animations in globals.css
-const LAND_S = 6.2; // moment the glass lands on the carton
-const SHOW_PRODUCT_MS = 7400; // 3D carton fades in just before the overlay leaves
+const TOTAL_MS = 7500; // keep in sync with the 7.5s animations in globals.css
+const SPLASH_S = 5.0; // the glass is full and the milk bursts up
+const SHOW_PRODUCT_MS = 6700; // 3D carton fades in just before the overlay leaves
 
-// Droplets thrown out of the glass when it lands. dx sideways, pk peak height, fall = end offset.
+// Big splash when the glass overflows. dx sideways, pk peak height, r radius, dur seconds, off start offset.
 const drops = [
   { dx: -78, pk: -120, r: 6, dur: 1.15, off: 0.0 },
   { dx: -46, pk: -158, r: 5, dur: 1.25, off: 0.03 },
@@ -31,15 +31,20 @@ const drops = [
   { dx: 98, pk: -78, r: 4, dur: 1.0, off: 0.07 },
   { dx: 0, pk: -205, r: 4, dur: 1.4, off: 0.1 },
 ];
-const arms = [-62, -34, -10, 12, 36, 60];
+// Small bounces where the stream hits the milk while pouring.
+const bounces = [
+  { dx: -22, pk: -38, r: 3.5, at: 3.4 }, { dx: 18, pk: -46, r: 3, at: 3.65 }, { dx: -12, pk: -52, r: 3.5, at: 3.95 },
+  { dx: 26, pk: -40, r: 3, at: 4.2 }, { dx: -28, pk: -48, r: 3.5, at: 4.45 }, { dx: 10, pk: -56, r: 3, at: 4.7 },
+];
+const arms = [-64, -38, -14, 10, 34, 60];
 
 /**
  * Sequence, then the interactive 3D carton:
- * 1. A glass appears on its own.
- * 2. Milk pours in (tapered, wobbling stream) and rises with a wavy surface.
- * 3. The carton, without its printed glass, slides in.
- * 4. The glass lifts, flies over and lands in its place; a milk crown bursts out of it, droplets fly and
- *    settle back, giving the original pack. The interactive 3D carton then takes over.
+ * 1. The carton, without its printed glass, slides in.
+ * 2. An empty glass flies over and fits into its place on the carton.
+ * 3. Milk pours into the glass (tapered, wobbling stream, ripples and bouncing droplets) and rises with a wavy surface.
+ * 4. The glass overflows: a liquid milk crown bursts out, droplets fly and settle back into the printed crown.
+ *    The interactive 3D carton then takes over.
  */
 export default function MilkReveal() {
   const [run, setRun] = useState(0);
@@ -69,24 +74,24 @@ export default function MilkReveal() {
 
         {!done && (
           <div key={run} className="mr-stage pointer-events-none absolute inset-0" aria-hidden>
-            {/* 3. carton without its glass, arriving from the right */}
+            {/* 1. carton without its glass, arriving from the right */}
             <div className="absolute left-1/2 top-1/2" style={{ marginLeft: -W / 2, marginTop: -H / 2, perspective: "900px" }}>
               <div className="mr-carton">
                 <Image src={EMPTY} alt="" width={282} height={466} priority className="drop-shadow-[0_24px_30px_rgba(0,0,0,.5)]" style={{ width: W, height: H }} />
               </div>
             </div>
 
-            {/* 2. milk stream pouring into the glass: tapered, wobbling, with impact ripple */}
-            <div className="absolute left-1/2 top-1/2" style={{ marginLeft: -157, marginTop: -270 }}>
+            {/* 3. milk stream pouring into the glass in place: tapered, wobbling, with impact ripple */}
+            <div className="absolute left-1/2 top-1/2" style={{ marginLeft: -25.5, marginTop: -275 }}>
               <div className="mr-stream">
                 <div className="mr-stream-body" />
               </div>
             </div>
-            <div className="absolute left-1/2 top-1/2" style={{ marginLeft: -180, marginTop: -132 }}>
+            <div className="absolute left-1/2 top-1/2" style={{ marginLeft: -47.5, marginTop: -110 }}>
               <div className="mr-ripple" />
             </div>
 
-            {/* 1 and 4. the glass: appears, fills with milk, flies onto the carton */}
+            {/* 2 and 3. the glass: empty, flies onto the carton, then fills with milk */}
             <div className="absolute left-1/2 top-1/2" style={{ width: GW, height: GH, marginLeft: -GW / 2, marginTop: -GH / 2 }}>
               <div className="mr-glass relative h-full w-full">
                 {/* empty glass */}
@@ -97,7 +102,7 @@ export default function MilkReveal() {
                   height={289}
                   priority
                   className="absolute inset-0 h-full w-full"
-                  style={{ filter: "grayscale(1) brightness(.7) drop-shadow(0 0 2px rgba(255,255,255,.9))", opacity: 0.3 }}
+                  style={{ filter: "grayscale(1) brightness(.85) drop-shadow(0 0 2px rgba(255,255,255,.95))", opacity: 0.34 }}
                 />
                 {/* milk rising inside it, with a wavy surface */}
                 <div
@@ -114,12 +119,12 @@ export default function MilkReveal() {
               </div>
             </div>
 
-            {/* splash as the glass lands: milk crown, spurt and droplets merged like liquid */}
+            {/* 4. splash: milk crown, spurt and droplets merged like liquid */}
             <svg
               className="absolute left-1/2 top-1/2"
               width="240"
-              height="230"
-              viewBox="0 0 240 230"
+              height="290"
+              viewBox="0 0 240 290"
               style={{ marginLeft: -137.5, marginTop: -343, overflow: "visible" }}
             >
               <defs>
@@ -145,16 +150,31 @@ export default function MilkReveal() {
                 ))}
                 {drops.map((d, i) => (
                   <g
-                    key={i}
+                    key={`d${i}`}
                     className="mr-dx"
-                    style={{ ["--dx" as string]: `${d.dx}px`, animationDuration: `${d.dur}s`, animationDelay: `${LAND_S + d.off}s` }}
+                    style={{ ["--dx" as string]: `${d.dx}px`, animationDuration: `${d.dur}s`, animationDelay: `${SPLASH_S + d.off}s` }}
                   >
                     <circle
                       cx="120"
                       cy="186"
                       r={d.r}
                       className="mr-dy"
-                      style={{ ["--pk" as string]: `${d.pk}px`, animationDuration: `${d.dur}s`, animationDelay: `${LAND_S + d.off}s` }}
+                      style={{ ["--pk" as string]: `${d.pk}px`, animationDuration: `${d.dur}s`, animationDelay: `${SPLASH_S + d.off}s` }}
+                    />
+                  </g>
+                ))}
+                {bounces.map((d, i) => (
+                  <g
+                    key={`b${i}`}
+                    className="mr-dx"
+                    style={{ ["--dx" as string]: `${d.dx}px`, animationDuration: ".7s", animationDelay: `${d.at}s` }}
+                  >
+                    <circle
+                      cx="120"
+                      cy="240"
+                      r={d.r}
+                      className="mr-dy"
+                      style={{ ["--pk" as string]: `${d.pk}px`, animationDuration: ".7s", animationDelay: `${d.at}s` }}
                     />
                   </g>
                 ))}

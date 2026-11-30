@@ -5,6 +5,15 @@ import { PageHero, Stat } from "@/components/TimeSeries";
 // automated requests, so these rows are typed in from the filings. Add a row when a new payout is announced.
 const payouts = [
   {
+    announced: "Recommended for FY2025 (Annual Report 2025)",
+    period: "Year ended 31/12/2025 (YR)",
+    cash: "35% final, PKR 3.50 per share",
+    bonus: "Nil",
+    closure: "See PSX payouts page",
+    source: "Directors' Report, Annual Report 2025",
+    pdf: undefined,
+  },
+  {
     announced: "October 23, 2026",
     period: "Nine months to 30/09/2026 (Q3)",
     cash: "Nil",
@@ -33,8 +42,8 @@ export default function PayoutsPage() {
         intro="Payout decisions announced by FrieslandCampina Engro Pakistan Limited. Percentages are on the Rs. 10 face value."
       >
         <Stat label="Latest decision" value="Nil" sub="Oct 23, 2026, no cash dividend, no bonus" />
-        <Stat label="Last cash dividend" value="28%" sub="Rs. 2.80 per share, for FY2024 (calculated)" tone="up" />
-        <Stat label="Book closure" value="Apr 15–21, 2025" sub="For the FY2024 final dividend" />
+        <Stat label="Latest cash dividend" value="35%" sub="PKR 3.50 per share, FY2025 (Directors recommended)" tone="up" />
+        <Stat label="Previous" value="28%" sub="PKR 2.80 per share, FY2024 (calculated)" />
       </PageHero>
 
       <div className="mx-auto max-w-6xl space-y-8 px-6 py-14">
@@ -78,7 +87,7 @@ export default function PayoutsPage() {
         </div>
 
         <p className="text-sm text-slate-500">
-          This list is not complete. The full payout history, including the dividend for FY2025, is on the{" "}
+          This list is not complete. The full payout history, including book closure dates, is on the{" "}
           <a className="text-emerald-700 underline" href="https://dps.psx.com.pk/company/FCEPL#payouts" target="_blank" rel="noopener noreferrer">
             PSX company page (Payouts tab)
           </a>

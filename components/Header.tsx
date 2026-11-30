@@ -16,6 +16,7 @@ const items: Item[] = [
     children: [
       { href: "/company", label: "Profile" },
       { href: "/brands", label: "Brands" },
+      { href: "/shareholding", label: "Shareholding" },
     ],
   },
   {

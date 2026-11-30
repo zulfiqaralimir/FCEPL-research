@@ -1,4 +1,4 @@
-import { BuildingIcon, ExternalIcon, FileIcon, GlobeIcon } from "./Icons";
+import { BarsIcon, BuildingIcon, ExternalIcon, FileIcon, GlobeIcon } from "./Icons";
 
 const sources = [
   {
@@ -12,6 +12,12 @@ const sources = [
     desc: "The company's own website: brands, products, sustainability and corporate information.",
     href: "https://www.frieslandcampina.com/pk/",
     Icon: BuildingIcon,
+  },
+  {
+    title: "TradingView: PSX-FCEPL",
+    desc: "Interactive price charts, technical indicators and community ideas for FCEPL.",
+    href: "https://www.tradingview.com/symbols/PSX-FCEPL/",
+    Icon: BarsIcon,
   },
 ];
 
@@ -30,7 +36,7 @@ export default function Sources() {
           Always cross-check figures against the primary source.
         </p>
 
-        <div className="mt-10 grid gap-6 md:grid-cols-2">
+        <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {sources.map(({ title, desc, href, Icon }) => (
             <a
               key={href}

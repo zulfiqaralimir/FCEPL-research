@@ -1,0 +1,55 @@
+import Link from "next/link";
+import { TrendIcon, BarsIcon, NewsIcon } from "./Icons";
+
+export default function Hero() {
+  return (
+    <section className="relative isolate overflow-hidden bg-slate-950 text-white">
+      <div className="hero-grid absolute inset-0 -z-10" />
+      <div className="float-slow absolute -top-24 left-1/3 -z-10 h-96 w-96 rounded-full bg-emerald-500/20 blur-3xl" />
+      <div className="float-slow absolute bottom-0 right-1/4 -z-10 h-80 w-80 rounded-full bg-sky-500/20 blur-3xl" style={{ animationDelay: "2s" }} />
+
+      <div className="mx-auto max-w-6xl px-6 py-28 text-center md:py-36">
+        <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-1.5 text-xs uppercase tracking-[0.2em] text-emerald-300">
+          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+          Pakistan Stock Exchange · FCEPL
+        </span>
+
+        <h1 className="mt-8 font-[family-name:var(--font-display)] text-5xl leading-[1.05] tracking-tight md:text-7xl">
+          Know{" "}
+          <span className="bg-gradient-to-r from-emerald-300 to-sky-400 bg-clip-text text-transparent">
+            FrieslandCampina Engro
+          </span>
+          <br className="hidden md:block" /> before you invest.
+        </h1>
+
+        <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-slate-400">
+          Price action, financial statements and company announcements for
+          FrieslandCampina Engro Pakistan Limited, gathered on one research desk.
+        </p>
+
+        <div className="mt-10 flex flex-wrap justify-center gap-4">
+          <Link href="/dashboard" className="rounded-full bg-gradient-to-r from-emerald-400 to-sky-500 px-7 py-3 font-medium text-slate-950 shadow-lg shadow-emerald-500/20 transition hover:scale-105">
+            Open dashboard
+          </Link>
+          <Link href="/financials" className="rounded-full border border-white/15 px-7 py-3 text-slate-200 transition hover:border-emerald-400/50 hover:bg-white/5">
+            View financials
+          </Link>
+        </div>
+
+        <div className="mx-auto mt-16 grid max-w-3xl grid-cols-3 gap-4">
+          {[
+            { Icon: TrendIcon, t: "Stock", d: "Price & volume" },
+            { Icon: BarsIcon, t: "Financials", d: "Statements" },
+            { Icon: NewsIcon, t: "News", d: "Announcements" },
+          ].map(({ Icon, t, d }) => (
+            <div key={t} className="rounded-2xl border border-white/10 bg-white/5 p-5 backdrop-blur transition hover:-translate-y-1 hover:border-emerald-400/40">
+              <Icon className="mx-auto h-8 w-8 text-emerald-400" />
+              <p className="mt-3 font-medium">{t}</p>
+              <p className="text-sm text-slate-400">{d}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}

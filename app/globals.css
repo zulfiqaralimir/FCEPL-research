@@ -24,3 +24,31 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* ---------- animated icons ---------- */
+.ic-draw { stroke-dasharray: 40; animation: ic-draw 2.6s ease-in-out infinite; }
+.ic-pop { animation: ic-pop 2.6s ease-in-out infinite; }
+.ic-bar { transform-box: fill-box; transform-origin: bottom; animation: ic-bar 1.8s ease-in-out infinite; }
+.ic-blink { animation: ic-blink 2.4s ease-in-out infinite; }
+.ic-spin { transform-origin: 12px 12px; animation: ic-spin 6s linear infinite; }
+.ic-nudge { animation: ic-nudge 1.8s ease-in-out infinite; }
+@keyframes ic-draw { 0% { stroke-dashoffset: 40; } 50%, 100% { stroke-dashoffset: 0; } }
+@keyframes ic-pop { 0%, 40% { opacity: 0; } 60%, 100% { opacity: 1; } }
+@keyframes ic-bar { 0%, 100% { transform: scaleY(.45); } 50% { transform: scaleY(1); } }
+@keyframes ic-blink { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+@keyframes ic-spin { to { transform: rotateY(360deg); } }
+@keyframes ic-nudge { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(2px, -2px); } }
+
+.hero-grid {
+  background-image:
+    linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
+}
+.float-slow { animation: float 9s ease-in-out infinite; }
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(28px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ic-draw, .ic-pop, .ic-bar, .ic-blink, .ic-spin, .ic-nudge, .float-slow { animation: none; }
+}

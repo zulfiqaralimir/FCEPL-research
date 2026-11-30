@@ -5,10 +5,22 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { BarsIcon, BuildingIcon, GridIcon, NewsIcon, TrendIcon } from "./Icons";
 
-const items = [
+type Item = { href: string; label: string; Icon: typeof GridIcon; children?: { href: string; label: string }[] };
+
+const items: Item[] = [
   { href: "/", label: "Home", Icon: GridIcon },
   { href: "/company", label: "Company", Icon: BuildingIcon },
-  { href: "/stock", label: "Stock", Icon: TrendIcon },
+  {
+    href: "/stock",
+    label: "Stock",
+    Icon: TrendIcon,
+    children: [
+      { href: "/stock", label: "Overview" },
+      { href: "/key-financials", label: "Key Financials" },
+      { href: "/eps-time-series", label: "EPS Time Series" },
+      { href: "/sales-time-series", label: "Sales Time Series" },
+    ],
+  },
   { href: "/price-analysis", label: "Price Analysis", Icon: TrendIcon },
   { href: "/financials", label: "Financials", Icon: BarsIcon },
   { href: "/news", label: "News", Icon: NewsIcon },
@@ -30,21 +42,38 @@ export default function Header() {
 
         <nav className="hidden md:block" aria-label="Main">
           <ul className="flex items-center gap-1">
-            {items.map(({ href, label, Icon }) => {
-              const active = path === href;
+            {items.map(({ href, label, Icon, children }) => {
+              const active = path === href || (children?.some((c) => c.href === path) ?? false);
+              const cls = `flex items-center gap-2 rounded-full px-4 py-2 text-sm transition ${
+                active ? "bg-emerald-400/10 text-emerald-300" : "text-slate-300 hover:bg-white/5 hover:text-white"
+              }`;
               return (
-                <li key={href}>
-                  <Link
-                    href={href}
-                    className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm transition ${
-                      active
-                        ? "bg-emerald-400/10 text-emerald-300"
-                        : "text-slate-300 hover:bg-white/5 hover:text-white"
-                    }`}
-                  >
+                <li key={label} className="group relative">
+                  <Link href={href} className={cls}>
                     <Icon className="h-4 w-4" />
                     {label}
+                    {children && (
+                      <span aria-hidden className="text-[10px] opacity-70 transition group-hover:rotate-180">
+                        ▾
+                      </span>
+                    )}
                   </Link>
+                  {children && (
+                    <ul className="invisible absolute left-0 top-full z-50 min-w-52 translate-y-1 rounded-xl border border-white/10 bg-slate-950/95 p-2 opacity-0 shadow-2xl backdrop-blur-xl transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100">
+                      {children.map((c) => (
+                        <li key={c.href}>
+                          <Link
+                            href={c.href}
+                            className={`block rounded-lg px-4 py-2.5 text-sm transition ${
+                              path === c.href ? "bg-emerald-400/10 text-emerald-300" : "text-slate-300 hover:bg-white/5 hover:text-white"
+                            }`}
+                          >
+                            {c.label}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </li>
               );
             })}
@@ -71,8 +100,8 @@ export default function Header() {
             <Image src="/logo.png" alt="FrieslandCampina Engro Pakistan Limited" width={412} height={219} className="h-8 w-auto" />
           </div>
           <ul className="mt-3 space-y-1">
-            {items.map(({ href, label, Icon }) => (
-              <li key={href}>
+            {items.map(({ href, label, Icon, children }) => (
+              <li key={label}>
                 <Link
                   href={href}
                   onClick={() => setOpen(false)}
@@ -83,6 +112,23 @@ export default function Header() {
                   <Icon className="h-5 w-5" />
                   {label}
                 </Link>
+                {children && (
+                  <ul className="ml-8 border-l border-white/10 pl-3">
+                    {children
+                      .filter((c) => c.href !== href)
+                      .map((c) => (
+                        <li key={c.href}>
+                          <Link
+                            href={c.href}
+                            onClick={() => setOpen(false)}
+                            className={`block rounded-lg px-3 py-2 text-sm ${path === c.href ? "text-emerald-300" : "text-slate-400"}`}
+                          >
+                            {c.label}
+                          </Link>
+                        </li>
+                      ))}
+                  </ul>
+                )}
               </li>
             ))}
           </ul>

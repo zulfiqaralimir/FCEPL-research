@@ -93,6 +93,115 @@ export async function getQuote(): Promise<Quote> {
 export const fmt = (n: number, d = 2) =>
   n.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
 
+// ---------- Financials (annual, quarterly, ratios) ----------
+
+export type Period = { label: string; sales: number; pat: number; eps: number };
+export type RatioRow = { name: string; values: number[] };
+export type Financials = {
+  annual: Period[]; // newest first, e.g. 2025, 2024, ...
+  quarterly: Period[]; // newest first, e.g. Q3 2026, Q2 2026, ...
+  ratioYears: string[];
+  ratios: RatioRow[];
+  live: boolean;
+};
+
+// Fallback: PSX financials tab as read on 30 Nov 2026 (PKR thousands except EPS).
+export const FIN_SNAPSHOT: Financials = {
+  annual: [
+    { label: "2025", sales: 104452438, pat: 2690648, eps: 3.51 },
+    { label: "2024", sales: 107051450, pat: 2203128, eps: 2.87 },
+    { label: "2023", sales: 100235403, pat: 1508786, eps: 1.97 },
+    { label: "2022", sales: 73473687, pat: 2465673, eps: 3.22 },
+  ],
+  quarterly: [
+    { label: "Q3 2026", sales: 29494806, pat: 2065806, eps: 2.69 },
+    { label: "Q2 2026", sales: 30139384, pat: 2546760, eps: 3.33 },
+    { label: "Q1 2026", sales: 28721926, pat: 1850895, eps: 2.41 },
+    { label: "Q3 2025", sales: 27745281, pat: 773799, eps: 1.01 },
+  ],
+  ratioYears: ["2025", "2024", "2023", "2022"],
+  ratios: [
+    { name: "Gross Profit Margin (%)", values: [16.65, 15.91, 14.37, 16.48] },
+    { name: "Net Profit Margin (%)", values: [2.58, 2.06, 1.51, 3.36] },
+    { name: "EPS Growth (%)", values: [22.3, 45.69, -38.82, 37.02] },
+    { name: "PEG", values: [1.1, 0.68, -1.07, 0.55] },
+  ],
+  live: false,
+};
+
+const toNum = (t: string) => {
+  const neg = /^\(.*\)$/.test(t);
+  const v = parseFloat(t.replace(/[(),]/g, ""));
+  return neg ? -v : v;
+};
+const isNum = (t: string) => /^\(?-?[\d,]+(\.\d+)?\)?$/.test(t);
+
+// Reads `count` numbers right after the token equal to `name`, starting the search at `from`.
+function rowAfter(tokens: string[], name: string, from: number, count: number): { values: number[]; next: number } | null {
+  const i = tokens.indexOf(name, from);
+  if (i < 0) return null;
+  const vals = tokens.slice(i + 1, i + 1 + count);
+  if (vals.length < count || !vals.every(isNum)) return null;
+  return { values: vals.map(toNum), next: i + 1 + count };
+}
+
+function periodBlock(tokens: string[], from: number, labelRe: RegExp): { periods: Period[]; next: number } | null {
+  let i = from;
+  while (i < tokens.length && !labelRe.test(tokens[i])) i++;
+  const labels: string[] = [];
+  while (i < tokens.length && labelRe.test(tokens[i])) labels.push(tokens[i++]);
+  if (labels.length === 0) return null;
+  const sales = rowAfter(tokens, "Sales", i, labels.length);
+  const pat = sales && rowAfter(tokens, "Profit after Taxation", sales.next, labels.length);
+  const eps = pat && rowAfter(tokens, "EPS", pat.next, labels.length);
+  if (!sales || !pat || !eps) return null;
+  return {
+    periods: labels.map((label, k) => ({ label, sales: sales.values[k], pat: pat.values[k], eps: eps.values[k] })),
+    next: eps.next,
+  };
+}
+
+export async function getFinancials(): Promise<Financials> {
+  try {
+    const res = await fetch(`${ORIGIN}/company/FCEPL`, {
+      headers: { "User-Agent": "Mozilla/5.0 (compatible; FCEPL-research)" },
+      next: { revalidate: 3600 },
+    });
+    if (!res.ok) throw new Error(`PSX ${res.status}`);
+    const html = await res.text();
+    const start = html.indexOf('id="financials"');
+    if (start < 0) throw new Error("financials not found");
+    const tokens = html
+      .slice(start, start + 20000)
+      .replace(/<[^>]+>/g, "\n")
+      .replace(/&nbsp;/g, " ")
+      .split("\n")
+      .map((t) => t.trim())
+      .filter(Boolean);
+
+    const annual = periodBlock(tokens, 0, /^\d{4}$/);
+    const quarterly = annual && periodBlock(tokens, annual.next, /^Q\d \d{4}$/);
+    if (!annual || !quarterly) throw new Error("financials layout changed");
+
+    const rIdx = tokens.indexOf("Ratios", quarterly.next);
+    if (rIdx < 0) throw new Error("ratios not found");
+    let j = rIdx + 1;
+    while (j < tokens.length && !/^\d{4}$/.test(tokens[j])) j++;
+    const ratioYears: string[] = [];
+    while (j < tokens.length && /^\d{4}$/.test(tokens[j])) ratioYears.push(tokens[j++]);
+    const ratios: RatioRow[] = [];
+    for (const name of ["Gross Profit Margin (%)", "Net Profit Margin (%)", "EPS Growth (%)", "PEG"]) {
+      const r = rowAfter(tokens, name, j, ratioYears.length);
+      if (!r) throw new Error("ratio missing");
+      ratios.push({ name, values: r.values });
+      j = r.next;
+    }
+    return { annual: annual.periods, quarterly: quarterly.periods, ratioYears, ratios, live: true };
+  } catch {
+    return FIN_SNAPSHOT;
+  }
+}
+
 // ---------- Announcements ----------
 
 export type Announcement = {

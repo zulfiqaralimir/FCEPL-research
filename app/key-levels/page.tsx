@@ -22,6 +22,16 @@ const staticLevels: Row[] = [
   { price: 99.5, label: "July low", note: "Base of the June to July consolidation.", major: true },
 ];
 
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const todayIso = () => new Date(Date.now() + 5 * 3600 * 1000).toISOString().slice(0, 10); // Pakistan date
+const iso = (d: string) => (d === "today" ? todayIso() : d);
+const nice = (d: string) => {
+  const [y, mo, da] = iso(d).split("-").map(Number);
+  return `${da} ${MONTHS[mo - 1]} ${y}`;
+};
+const calDays = (a: string, b: string) => Math.round((Date.parse(iso(b)) - Date.parse(iso(a))) / 86_400_000);
+const took = (d: number) => (d >= 60 ? `${d} days (${(d / 30.4).toFixed(1)} months)` : d >= 14 ? `${d} days (${(d / 7).toFixed(1)} weeks)` : `${d} days`);
+
 const LO = 55;
 const HI = 168;
 const pos = (p: number) => ((HI - p) / (HI - LO)) * 100; // % from top
@@ -207,7 +217,7 @@ export default async function KeyLevelsPage() {
           <section>
             <h2 className="font-[family-name:var(--font-display)] text-2xl text-slate-900">Price cycles: low to high</h2>
             <p className="mt-1 text-sm text-slate-500">
-              Each swing of 10% or more, from the low to the high of the rise and from the high back to the low of the fall. Days are trading days.
+              Each swing of 10% or more, from the low to the high of the rise and from the high back to the low of the fall. Time taken is in calendar days; trading days are shown underneath.
             </p>
             <div className="mt-5 grid gap-3 sm:grid-cols-3">
               <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -233,11 +243,11 @@ export default async function KeyLevelsPage() {
                 <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
                   <tr>
                     <th className="px-4 py-3 text-left">Move</th>
-                    <th className="px-4 py-3 text-left">From (low or high)</th>
-                    <th className="px-4 py-3 text-left">To (high or low)</th>
+                    <th className="px-4 py-3 text-left">Starts at (price and date)</th>
+                    <th className="px-4 py-3 text-left">Ends at (price and date)</th>
                     <th className="px-4 py-3 text-right">Difference (PKR)</th>
                     <th className="px-4 py-3 text-right">Change</th>
-                    <th className="px-4 py-3 text-right">Days</th>
+                    <th className="px-4 py-3 text-right">Time taken</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -250,10 +260,10 @@ export default async function KeyLevelsPage() {
                         </span>
                       </td>
                       <td className="px-4 py-3 text-slate-700">
-                        <span className="font-semibold text-slate-900">{fmt(l.from)}</span> · {l.fromDate}
+                        <span className="font-semibold text-slate-900">{fmt(l.from)}</span> {l.dir === "rise" ? "bottom" : "high"} · {nice(l.fromDate)}
                       </td>
                       <td className="px-4 py-3 text-slate-700">
-                        <span className="font-semibold text-slate-900">{fmt(l.to)}</span> · {l.toDate}
+                        <span className="font-semibold text-slate-900">{fmt(l.to)}</span> {l.dir === "rise" ? "high" : "bottom"} · {nice(l.toDate)}
                       </td>
                       <td className={`px-4 py-3 text-right font-semibold ${l.diff > 0 ? "text-emerald-700" : "text-rose-600"}`}>
                         {l.diff > 0 ? "+" : ""}{fmt(l.diff)}
@@ -261,7 +271,7 @@ export default async function KeyLevelsPage() {
                       <td className={`px-4 py-3 text-right ${l.diff > 0 ? "text-emerald-700" : "text-rose-600"}`}>
                         {l.pct > 0 ? "+" : ""}{l.pct.toFixed(1)}%
                       </td>
-                      <td className="px-4 py-3 text-right text-slate-600">{l.days}</td>
+                      <td className="px-4 py-3 text-right text-slate-600">{took(calDays(l.fromDate, l.toDate))}<span className="block text-xs text-slate-400">{l.days} trading days</span></td>
                     </tr>
                   ))}
                 </tbody>

@@ -19,6 +19,7 @@ const items: Item[] = [
       { href: "/key-financials", label: "Key Financials" },
       { href: "/eps-time-series", label: "EPS Time Series" },
       { href: "/sales-time-series", label: "Sales Time Series" },
+      { href: "/payouts", label: "Payouts" },
     ],
   },
   { href: "/price-analysis", label: "Price Analysis", Icon: TrendIcon },
@@ -36,7 +37,7 @@ export default function Header() {
       <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3">
         <Link href="/" className="flex items-center" aria-label="FrieslandCampina Engro Pakistan Limited - Home">
           <span className="block">
-            <Image src="/logo.png" alt="FrieslandCampina Engro Pakistan Limited" width={412} height={219} className="h-11 w-auto" priority />
+            <Image src="/logo.png" alt="FrieslandCampina Engro Pakistan Limited" width={412} height={219} className="h-14 w-auto md:h-16" priority />
           </span>
         </Link>
 
@@ -97,7 +98,7 @@ export default function Header() {
       {open && (
         <nav className="border-t border-white/10 px-6 pb-4 md:hidden" aria-label="Mobile">
           <div className="mt-4 inline-block">
-            <Image src="/logo.png" alt="FrieslandCampina Engro Pakistan Limited" width={412} height={219} className="h-8 w-auto" />
+            <Image src="/logo.png" alt="FrieslandCampina Engro Pakistan Limited" width={412} height={219} className="h-12 w-auto" />
           </div>
           <ul className="mt-3 space-y-1">
             {items.map(({ href, label, Icon, children }) => (

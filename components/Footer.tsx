@@ -27,7 +27,7 @@ export default function Footer() {
         {/* Brand */}
         <div className="md:col-span-5">
           <span className="inline-block">
-            <Image src="/logo.png" alt="FrieslandCampina Engro Pakistan Limited" width={412} height={219} className="h-14 w-auto" />
+            <Image src="/logo.png" alt="FrieslandCampina Engro Pakistan Limited" width={412} height={219} className="h-24 w-auto" />
           </span>
           <p className="mt-5 max-w-sm text-[15px] leading-relaxed text-slate-400">
             An independent research desk on FrieslandCampina Engro Pakistan

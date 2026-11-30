@@ -6,31 +6,40 @@ import dynamic from "next/dynamic";
 
 const Carton3D = dynamic(() => import("./Carton3D"), { ssr: false });
 
-const SRC = "/olpers-250ml.png"; // the finished carton
-const EMPTY = "/olpers-empty.png"; // same carton with the printed glass removed
+const EMPTY = "/olpers-empty.png"; // the carton with the printed glass removed
 const GLASS = "/olpers-glass.png"; // the printed glass of milk, cut out (132 x 289 px of the 282 x 466 source)
 
-const W = 224; // carton width in px (matches w-56 in Product3D)
+const W = 224; // carton width in px (matches the 3D carton)
 const H = Math.round((W * 466) / 282); // 370
 const K = W / 282;
 const GW = Math.round(132 * K); // 105
 const GH = Math.round(289 * K); // 230
 
-const TOTAL_MS = 6000; // keep in sync with the 6s animations in globals.css
-const SHOW_PRODUCT_MS = 5650; // interactive carton fades in just before the overlay leaves
+const TOTAL_MS = 8000; // keep in sync with the 8s animations in globals.css
+const LAND_S = 6.2; // moment the glass lands on the carton
+const SHOW_PRODUCT_MS = 7400; // 3D carton fades in just before the overlay leaves
 
+// Droplets thrown out of the glass when it lands. dx sideways, pk peak height, fall = end offset.
 const drops = [
-  { dx: -95, dy: -70 }, { dx: -60, dy: -125 }, { dx: -25, dy: -150 }, { dx: 15, dy: -160 },
-  { dx: 55, dy: -135 }, { dx: 90, dy: -85 }, { dx: -120, dy: -20 }, { dx: 110, dy: -30 },
+  { dx: -78, pk: -120, r: 6, dur: 1.15, off: 0.0 },
+  { dx: -46, pk: -158, r: 5, dur: 1.25, off: 0.03 },
+  { dx: -18, pk: -178, r: 7, dur: 1.3, off: 0.0 },
+  { dx: 12, pk: -170, r: 5, dur: 1.25, off: 0.05 },
+  { dx: 40, pk: -150, r: 6, dur: 1.2, off: 0.02 },
+  { dx: 74, pk: -118, r: 5, dur: 1.1, off: 0.04 },
+  { dx: -100, pk: -70, r: 4, dur: 1.0, off: 0.06 },
+  { dx: 98, pk: -78, r: 4, dur: 1.0, off: 0.07 },
+  { dx: 0, pk: -205, r: 4, dur: 1.4, off: 0.1 },
 ];
+const arms = [-62, -34, -10, 12, 36, 60];
 
 /**
  * Sequence, then the interactive 3D carton:
  * 1. A glass appears on its own.
- * 2. Milk pours into the glass and fills it.
+ * 2. Milk pours in (tapered, wobbling stream) and rises with a wavy surface.
  * 3. The carton, without its printed glass, slides in.
- * 4. The glass lifts, flies over and settles into its place on the carton, with a splash of droplets,
- *    giving the original pack. The interactive 3D shot then takes over.
+ * 4. The glass lifts, flies over and lands in its place; a milk crown bursts out of it, droplets fly and
+ *    settle back, giving the original pack. The interactive 3D carton then takes over.
  */
 export default function MilkReveal() {
   const [run, setRun] = useState(0);
@@ -67,9 +76,14 @@ export default function MilkReveal() {
               </div>
             </div>
 
-            {/* 2. milk stream pouring into the glass */}
-            <div className="absolute left-1/2 top-1/2" style={{ marginLeft: -155, marginTop: -265 }}>
-              <div className="mr-stream" />
+            {/* 2. milk stream pouring into the glass: tapered, wobbling, with impact ripple */}
+            <div className="absolute left-1/2 top-1/2" style={{ marginLeft: -157, marginTop: -270 }}>
+              <div className="mr-stream">
+                <div className="mr-stream-body" />
+              </div>
+            </div>
+            <div className="absolute left-1/2 top-1/2" style={{ marginLeft: -180, marginTop: -132 }}>
+              <div className="mr-ripple" />
             </div>
 
             {/* 1 and 4. the glass: appears, fills with milk, flies onto the carton */}
@@ -85,17 +99,67 @@ export default function MilkReveal() {
                   className="absolute inset-0 h-full w-full"
                   style={{ filter: "grayscale(1) brightness(.7) drop-shadow(0 0 2px rgba(255,255,255,.9))", opacity: 0.3 }}
                 />
-                {/* milk rising inside it */}
-                <Image src={GLASS} alt="" width={132} height={289} priority className="mr-milk absolute inset-0 h-full w-full" />
+                {/* milk rising inside it, with a wavy surface */}
+                <div
+                  className="absolute inset-0"
+                  style={{ WebkitMaskImage: `url(${GLASS})`, maskImage: `url(${GLASS})`, WebkitMaskSize: "100% 100%", maskSize: "100% 100%" }}
+                >
+                  <Image src={GLASS} alt="" width={132} height={289} priority className="mr-milk absolute inset-0 h-full w-full" />
+                  <div className="mr-surface">
+                    <svg className="mr-surface-wave" viewBox="0 0 400 16" preserveAspectRatio="none">
+                      <path d="M0 8 Q25 0 50 8 T100 8 T150 8 T200 8 T250 8 T300 8 T350 8 T400 8 V16 H0 Z" fill="#ffffff" />
+                    </svg>
+                  </div>
+                </div>
               </div>
             </div>
 
-            {/* splash as the glass lands */}
-            <div className="absolute left-1/2 top-1/2" style={{ marginLeft: -17, marginTop: -152 }}>
-              {drops.map((d, i) => (
-                <span key={i} className="mr-drop" style={{ ["--dx" as string]: `${d.dx}px`, ["--dy" as string]: `${d.dy}px` }} />
-              ))}
-            </div>
+            {/* splash as the glass lands: milk crown, spurt and droplets merged like liquid */}
+            <svg
+              className="absolute left-1/2 top-1/2"
+              width="240"
+              height="230"
+              viewBox="0 0 240 230"
+              style={{ marginLeft: -137.5, marginTop: -343, overflow: "visible" }}
+            >
+              <defs>
+                <linearGradient id="milkgrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stopColor="#ffffff" />
+                  <stop offset="1" stopColor="#cfdcf0" />
+                </linearGradient>
+                <filter id="goo" x="-30%" y="-30%" width="160%" height="160%">
+                  <feGaussianBlur in="SourceGraphic" stdDeviation="3.5" result="b" />
+                  <feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" />
+                </filter>
+              </defs>
+              <g filter="url(#goo)" fill="url(#milkgrad)">
+                <ellipse cx="120" cy="192" rx="30" ry="6" className="mr-lip" />
+                <ellipse cx="120" cy="184" rx="9" ry="26" className="mr-spurt" />
+                {arms.map((a) => (
+                  <g key={a} transform={`rotate(${a} 120 192)`}>
+                    <g className="mr-arm">
+                      <ellipse cx="120" cy="172" rx="3.4" ry="22" />
+                      <circle cx="120" cy="148" r="5.5" />
+                    </g>
+                  </g>
+                ))}
+                {drops.map((d, i) => (
+                  <g
+                    key={i}
+                    className="mr-dx"
+                    style={{ ["--dx" as string]: `${d.dx}px`, animationDuration: `${d.dur}s`, animationDelay: `${LAND_S + d.off}s` }}
+                  >
+                    <circle
+                      cx="120"
+                      cy="186"
+                      r={d.r}
+                      className="mr-dy"
+                      style={{ ["--pk" as string]: `${d.pk}px`, animationDuration: `${d.dur}s`, animationDelay: `${LAND_S + d.off}s` }}
+                    />
+                  </g>
+                ))}
+              </g>
+            </svg>
           </div>
         )}
       </div>

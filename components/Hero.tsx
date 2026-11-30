@@ -4,7 +4,15 @@ import { getQuote, fmt } from "@/lib/psx";
 
 export default async function Hero() {
   const q = await getQuote();
-  const up = q.change >= 0;
+  const dir = q.change > 0 ? "up" : q.change < 0 ? "down" : "flat";
+  const color = { up: "text-emerald-400", down: "text-rose-400", flat: "text-sky-400" }[dir];
+  const pill = {
+    up: "bg-emerald-400/15 text-emerald-300",
+    down: "bg-rose-400/15 text-rose-300",
+    flat: "bg-sky-400/15 text-sky-300",
+  }[dir];
+  const arrow = { up: "▲", down: "▼", flat: "■" }[dir];
+  const sign = { up: "+", down: "-", flat: "" }[dir];
   return (
     <section className="relative isolate overflow-hidden bg-slate-950 text-white">
       <div className="hero-grid absolute inset-0 -z-10" />
@@ -33,12 +41,12 @@ export default async function Hero() {
         <div className="mx-auto mt-10 inline-flex flex-wrap items-center justify-center gap-x-8 gap-y-3 rounded-2xl border border-white/10 bg-white/5 px-8 py-5 backdrop-blur">
           <div className="text-left">
             <p className="text-xs uppercase tracking-[0.18em] text-slate-400">Market price</p>
-            <p className="font-[family-name:var(--font-display)] text-4xl tabular-nums text-white">
+            <p className={`font-[family-name:var(--font-display)] text-4xl tabular-nums ${color}`}>
               PKR {fmt(q.price)}
             </p>
           </div>
-          <span className={`rounded-full px-3 py-1 text-sm font-medium tabular-nums ${up ? "bg-emerald-400/15 text-emerald-300" : "bg-rose-400/15 text-rose-300"}`}>
-            {up ? "▲" : "▼"} {fmt(Math.abs(q.change))} ({up ? "+" : "-"}{fmt(Math.abs(q.changePct))}%)
+          <span className={`rounded-full px-3 py-1 text-sm font-medium tabular-nums ${pill}`}>
+            {arrow} {fmt(Math.abs(q.change))} ({sign}{fmt(Math.abs(q.changePct))}%)
           </span>
           <div className="text-left">
             <p className="text-xs uppercase tracking-[0.18em] text-slate-400">Volume</p>

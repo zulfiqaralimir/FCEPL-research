@@ -17,6 +17,22 @@ const ratios = [
   { name: "PEG", v: [0.68, -1.07, 0.55, 0.04] },
 ];
 
+// Nine months ended 30 Sep 2026 vs 2025 (PKR million except EPS).
+// Source: Directors' Report, 3rd Quarterly Report 2026 (filed with PSX on Oct 30, 2026)
+const nine = [
+  { name: "Net sales", y26: "88,356", y25: "80,232", change: "+10.1%" },
+  { name: "Operating profit", y26: "10,668", y25: "6,957", change: "+53.3%" },
+  { name: "Operating profit, % of sales", y26: "12.1%", y25: "8.7%", change: "+340 bps" },
+  { name: "Profit after tax", y26: "6,463", y25: "2,091", change: "+209%" },
+  { name: "Profit after tax, % of sales", y26: "7.3%", y25: "2.6%", change: "+470 bps" },
+  { name: "Earnings per share (PKR)", y26: "8.43", y25: "2.73", change: "+208.8%" },
+];
+const segments = [
+  { name: "Dairy-Based Products", value: "PKR 76.1B", note: "+9% revenue growth. Olper's Cream and Flavored Milk continued to grow." },
+  { name: "Frozen Desserts (Omore)", value: "PKR 12.2B", note: "+18.3% revenue growth, driven by seasonal innovations." },
+  { name: "Gross margin", value: "+400 bps", note: "Efficiency initiatives across sourcing and manufacturing." },
+];
+
 const payouts = [
   { date: "February 14, 2025 – 4:02 PM", period: "31/12/2024 (YR)", details: "28% (F) (D)", closure: "15/04/2025 – 21/04/2025" },
 ];
@@ -25,7 +41,7 @@ const n = (v: number) => v.toLocaleString("en-US");
 const growth = (a: number, b: number) => ((a - b) / Math.abs(b)) * 100;
 const bn = (v: number) => (v / 1_000_000).toFixed(1); // thousands -> PKR billion
 
-function Kpi({ label, value, sub, delta }: { label: string; value: string; sub: string; delta: number }) {
+function Kpi({ label, value, sub, delta, vs = "2023" }: { label: string; value: string; sub: string; delta: number; vs?: string }) {
   const up = delta >= 0;
   return (
     <div className="rounded-2xl border border-white/10 bg-white/5 p-6 backdrop-blur">
@@ -33,7 +49,7 @@ function Kpi({ label, value, sub, delta }: { label: string; value: string; sub: 
       <p className="mt-3 font-[family-name:var(--font-display)] text-4xl text-white">{value}</p>
       <p className="mt-1 text-sm text-slate-400">{sub}</p>
       <span className={`mt-4 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ${up ? "bg-emerald-400/15 text-emerald-300" : "bg-rose-400/15 text-rose-300"}`}>
-        {up ? "▲" : "▼"} {Math.abs(delta).toFixed(1)}% vs 2023
+        {up ? "▲" : "▼"} {Math.abs(delta).toFixed(1)}% vs {vs}
       </span>
     </div>
   );
@@ -78,18 +94,51 @@ export default function FinancialsPage() {
             Annual financial performance
           </h1>
           <p className="mt-4 max-w-2xl text-slate-400">
-            FrieslandCampina Engro Pakistan Limited. Three-year results, key ratios and dividend payouts.
+            FrieslandCampina Engro Pakistan Limited. Latest nine-month results to September 2026, three-year annual results, key ratios and dividend payouts.
           </p>
 
           <div className="mt-10 grid gap-4 md:grid-cols-3">
-            <Kpi label="Net sales 2024" value={`PKR ${bn(sales[0])}B`} sub="Revenue for the year" delta={growth(sales[0], sales[1])} />
-            <Kpi label="Profit after tax 2024" value={`PKR ${bn(pat[0])}B`} sub="Net profit for the year" delta={growth(pat[0], pat[1])} />
-            <Kpi label="EPS 2024" value={`PKR ${eps[0].toFixed(2)}`} sub="Earnings per share" delta={growth(eps[0], eps[1])} />
+            <Kpi label="Net sales, 9M 2026" value="PKR 88.4B" sub="Nine months to 30 Sep 2026" delta={10.1} vs="9M 2025" />
+            <Kpi label="Profit after tax, 9M 2026" value="PKR 6.5B" sub="Nine months to 30 Sep 2026" delta={209} vs="9M 2025" />
+            <Kpi label="EPS, 9M 2026" value="PKR 8.43" sub="Nine months to 30 Sep 2026" delta={208.8} vs="9M 2025" />
           </div>
         </div>
       </section>
 
       <div className="mx-auto max-w-6xl space-y-14 px-6 py-14">
+        {/* Nine months 2026 */}
+        <section>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-600">Latest results · Oct 30, 2026</p>
+          <h2 className="mt-1 font-[family-name:var(--font-display)] text-2xl text-slate-900">Nine months ended September 30, 2026</h2>
+          <p className="mt-1 text-sm text-slate-500">PKR million, except EPS. Source: Directors&apos; Report, 3rd Quarterly Report 2026.</p>
+          <div className="mt-5 overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <table className="w-full text-sm">
+              <thead className="border-b border-slate-200 bg-slate-50">
+                <tr><Th left>Metric</Th><Th>9M 2026</Th><Th>9M 2025</Th><Th>Change</Th></tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 tabular-nums">
+                {nine.map((r) => (
+                  <tr key={r.name} className="hover:bg-emerald-50/40">
+                    <td className="px-5 py-4 font-medium text-slate-900">{r.name}</td>
+                    <td className="px-5 py-4 text-right font-semibold text-slate-900">{r.y26}</td>
+                    <td className="px-5 py-4 text-right text-slate-600">{r.y25}</td>
+                    <td className="px-5 py-4 text-right font-medium text-emerald-600">{r.change}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="mt-6 grid gap-4 md:grid-cols-3">
+            {segments.map((g) => (
+              <div key={g.name} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                <p className="text-xs uppercase tracking-wider text-slate-500">{g.name}</p>
+                <p className="mt-2 font-[family-name:var(--font-display)] text-2xl text-slate-900">{g.value}</p>
+                <p className="mt-1 text-sm text-slate-600">{g.note}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
         {/* Charts */}
         <section className="grid gap-6 md:grid-cols-3">
           <Bars title="Net sales" unit="PKR billion" data={sales} color="bg-gradient-to-t from-emerald-500 to-emerald-300" />

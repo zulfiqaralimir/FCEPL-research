@@ -12,6 +12,8 @@ const fallback = [
 
 // Key facts read from the filing PDFs (saved under images/). Keyed by "date|title".
 const summaries: Record<string, string> = {
+  "Oct 30, 2026|Transmission of 3rd Quarterly Report for the Period Ended September 2026":
+    "Nine months to Sep 30, 2026: net sales PKR 88.4B (+10.1%), operating profit PKR 10.7B (+53.3%), profit after tax PKR 6.5B (+209%), EPS PKR 8.43 (2025: 2.73). Dairy-Based Products PKR 76.1B (+9%); Omore frozen desserts PKR 12.2B (+18.3%); gross margin up 400 bps.",
   "Nov 23, 2026|Appointment of Executive Director":
     "The Board of Directors appointed Mr. Usman Zaheer Ahmed, Chief Executive Officer, as an Executive Director with effect from November 23, 2026. Notice signed by Saniya Saeed Khan, Company Secretary, addressed to the Pakistan Stock Exchange (copy to SECP).",
 };

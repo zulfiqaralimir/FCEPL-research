@@ -7,14 +7,25 @@ const people = [
   { name: "Saniya Saeed Khan", role: "Company Secretary", note: "" },
 ];
 
+const board = [
+  "Abdul Samad Dawood (Chairman)",
+  "Kashan Hasan (CEO & Managing Director, per the Q3 2026 report)",
+  "Ali Ahmed Khan",
+  "Ehsan Ali Malik",
+  "Zouhair Abdul Khaliq",
+  "Suzanne Van Noppen",
+  "Robert ter Borg",
+];
+
 const details = [
   { label: "Former name", value: "Engro Foods Limited" },
   { label: "Address", value: "5th Floor, The Harbor Front Building, HC-3, Marine Drive, Block 4, Clifton, Karachi 75600, Pakistan" },
   { label: "Phone", value: "+92 21 3529-6000 (10 lines)" },
   { label: "Fax", value: "+92 21 3529-5961" },
+  { label: "Shareholder email", value: "shareholders.pk@frieslandcampina.com" },
   { label: "Website", value: "www.frieslandcampina.com.pk", href: "https://www.frieslandcampina.com.pk" },
   { label: "Registrar", value: "FAMCO Share Registration Services (Pvt) Limited, 8-F, Next to Hotel Faran, Nursery, Block-6, P.E.C.H.S., Shahrah-e-Faisal, Karachi" },
-  { label: "Auditor", value: "A.F. Ferguson & Co. Chartered Accountants" },
+  { label: "Auditor", value: "EY Ford Rhodes, Chartered Accountants" },
   { label: "Fiscal year end", value: "December" },
 ];
 
@@ -82,6 +93,16 @@ export default function CompanyPage() {
                   <p className="text-sm text-slate-600">{p.role}</p>
                   {p.note && <p className="mt-1 text-xs text-emerald-700">{p.note}</p>}
                 </li>
+              ))}
+            </ul>
+          </div>
+
+          <div>
+            <h2 className="font-[family-name:var(--font-display)] text-2xl text-slate-900">Board of Directors</h2>
+            <p className="mt-1 text-sm text-slate-500">As listed in the 3rd Quarterly Report 2026 (Sep 30, 2026). The Nov 23, 2026 notice names Usman Zaheer Ahmed as CEO.</p>
+            <ul className="mt-4 divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white shadow-sm">
+              {board.map((b) => (
+                <li key={b} className="px-5 py-3 text-sm text-slate-800">{b}</li>
               ))}
             </ul>
           </div>

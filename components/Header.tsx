@@ -8,6 +8,7 @@ const items = [
   { href: "/", label: "Home", Icon: GridIcon },
   { href: "/company", label: "Company", Icon: BuildingIcon },
   { href: "/stock", label: "Stock", Icon: TrendIcon },
+  { href: "/price-analysis", label: "Price Analysis", Icon: TrendIcon },
   { href: "/financials", label: "Financials", Icon: BarsIcon },
   { href: "/news", label: "News", Icon: NewsIcon },
   { href: "/dashboard", label: "Dashboard", Icon: GridIcon },

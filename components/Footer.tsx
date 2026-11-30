@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 
 const explore = [
   { href: "/", label: "Home" },
@@ -25,14 +26,9 @@ export default function Footer() {
       <div className="relative mx-auto grid max-w-6xl gap-12 px-6 py-16 md:grid-cols-12">
         {/* Brand */}
         <div className="md:col-span-5">
-          <div className="flex items-center gap-3">
-            <span className="grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br from-emerald-400 to-sky-500 font-[family-name:var(--font-display)] text-lg font-bold text-slate-950 shadow-lg shadow-emerald-500/20">
-              F
-            </span>
-            <span className="font-[family-name:var(--font-display)] text-2xl tracking-tight text-white">
-              FCEPL <span className="text-emerald-400">Research</span>
-            </span>
-          </div>
+          <span className="inline-block rounded-xl bg-white px-4 py-2 shadow-lg shadow-emerald-500/10">
+            <Image src="/logo.png" alt="FrieslandCampina Engro Pakistan Limited" width={412} height={219} className="h-14 w-auto" />
+          </span>
           <p className="mt-5 max-w-sm text-[15px] leading-relaxed text-slate-400">
             An independent research desk on FrieslandCampina Engro Pakistan
             Limited: price action, financial statements and company news, in

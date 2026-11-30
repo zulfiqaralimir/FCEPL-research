@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { BarsIcon, BuildingIcon, GridIcon, NewsIcon, TrendIcon } from "./Icons";
@@ -21,12 +22,9 @@ export default function Header() {
   return (
     <header className="sticky top-0 z-50 border-b border-white/10 bg-slate-950/80 backdrop-blur-xl">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3">
-        <Link href="/" className="flex items-center gap-3">
-          <span className="grid h-9 w-9 place-items-center rounded-lg bg-gradient-to-br from-emerald-400 to-sky-500 font-[family-name:var(--font-display)] font-bold text-slate-950">
-            F
-          </span>
-          <span className="font-[family-name:var(--font-display)] text-xl text-white">
-            FCEPL <span className="text-emerald-400">Research</span>
+        <Link href="/" className="flex items-center" aria-label="FrieslandCampina Engro Pakistan Limited - Home">
+          <span className="rounded-lg bg-white px-3 py-1.5 shadow-sm">
+            <Image src="/logo.png" alt="FrieslandCampina Engro Pakistan Limited" width={412} height={219} className="h-9 w-auto" priority />
           </span>
         </Link>
 

@@ -67,6 +67,9 @@ export default function Header() {
 
       {open && (
         <nav className="border-t border-white/10 px-6 pb-4 md:hidden" aria-label="Mobile">
+          <div className="mt-4 inline-block rounded-lg bg-white px-3 py-1.5">
+            <Image src="/logo.png" alt="FrieslandCampina Engro Pakistan Limited" width={412} height={219} className="h-8 w-auto" />
+          </div>
           <ul className="mt-3 space-y-1">
             {items.map(({ href, label, Icon }) => (
               <li key={href}>

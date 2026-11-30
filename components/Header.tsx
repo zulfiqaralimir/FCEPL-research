@@ -5,11 +5,19 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { BarsIcon, BuildingIcon, GridIcon, NewsIcon, TrendIcon } from "./Icons";
 
-type Item = { href: string; label: string; Icon: typeof GridIcon; children?: { href: string; label: string }[] };
+type Item = { href: string; label: string; Icon: typeof GridIcon; children?: { href: string; label: string; external?: boolean }[] };
 
 const items: Item[] = [
   { href: "/", label: "Home", Icon: GridIcon },
-  { href: "/company", label: "Company", Icon: BuildingIcon },
+  {
+    href: "/company",
+    label: "Company",
+    Icon: BuildingIcon,
+    children: [
+      { href: "/company", label: "Profile" },
+      { href: "https://www.frieslandcampina.com/pk/brands/", label: "Brands ↗", external: true },
+    ],
+  },
   {
     href: "/stock",
     label: "Stock",
@@ -63,14 +71,25 @@ export default function Header() {
                     <ul className="invisible absolute left-0 top-full z-50 min-w-52 translate-y-1 rounded-xl border border-white/10 bg-slate-950/95 p-2 opacity-0 shadow-2xl backdrop-blur-xl transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100">
                       {children.map((c) => (
                         <li key={c.href}>
-                          <Link
-                            href={c.href}
-                            className={`block rounded-lg px-4 py-2.5 text-sm transition ${
-                              path === c.href ? "bg-emerald-400/10 text-emerald-300" : "text-slate-300 hover:bg-white/5 hover:text-white"
-                            }`}
-                          >
-                            {c.label}
-                          </Link>
+                          {c.external ? (
+                            <a
+                              href={c.href}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="block rounded-lg px-4 py-2.5 text-sm text-slate-300 transition hover:bg-white/5 hover:text-white"
+                            >
+                              {c.label}
+                            </a>
+                          ) : (
+                            <Link
+                              href={c.href}
+                              className={`block rounded-lg px-4 py-2.5 text-sm transition ${
+                                path === c.href ? "bg-emerald-400/10 text-emerald-300" : "text-slate-300 hover:bg-white/5 hover:text-white"
+                              }`}
+                            >
+                              {c.label}
+                            </Link>
+                          )}
                         </li>
                       ))}
                     </ul>
@@ -119,13 +138,24 @@ export default function Header() {
                       .filter((c) => c.href !== href)
                       .map((c) => (
                         <li key={c.href}>
-                          <Link
-                            href={c.href}
-                            onClick={() => setOpen(false)}
-                            className={`block rounded-lg px-3 py-2 text-sm ${path === c.href ? "text-emerald-300" : "text-slate-400"}`}
-                          >
-                            {c.label}
-                          </Link>
+                          {c.external ? (
+                            <a
+                              href={c.href}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="block rounded-lg px-3 py-2 text-sm text-slate-400"
+                            >
+                              {c.label}
+                            </a>
+                          ) : (
+                            <Link
+                              href={c.href}
+                              onClick={() => setOpen(false)}
+                              className={`block rounded-lg px-3 py-2 text-sm ${path === c.href ? "text-emerald-300" : "text-slate-400"}`}
+                            >
+                              {c.label}
+                            </Link>
+                          )}
                         </li>
                       ))}
                   </ul>

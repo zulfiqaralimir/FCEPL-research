@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { getFinancials, fmt } from "@/lib/psx";
 import { PageHero, Stat, pctChange, signed } from "@/components/TimeSeries";
+import GrowthTables from "@/components/GrowthTables";
 
 export const revalidate = 3600; // refresh from PSX at most once an hour
 
@@ -96,6 +97,8 @@ export default async function KeyFinancialsPage() {
             </table>
           </div>
         </section>
+
+        <GrowthTables />
 
         <div className="flex flex-wrap gap-4">
           <Link href="/eps-time-series" className="rounded-full bg-gradient-to-r from-emerald-400 to-sky-500 px-6 py-3 font-medium text-slate-950">EPS time series</Link>

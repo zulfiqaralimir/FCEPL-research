@@ -1,6 +1,7 @@
 // app/financials/page.tsx
 import type { ReactNode } from "react";
 import { BarsIcon, FileIcon, TrendIcon } from "@/components/Icons";
+import GrowthTables from "@/components/GrowthTables";
 
 const years = ["2024", "2023", "2022"] as const;
 
@@ -155,6 +156,8 @@ export default function FinancialsPage() {
             ))}
           </div>
         </section>
+
+        <GrowthTables />
 
         {/* Q3 and balance sheet */}
         <section className="grid gap-8 lg:grid-cols-2">

@@ -27,6 +27,22 @@ const nine = [
   { name: "Profit after tax, % of sales", y26: "7.3%", y25: "2.6%", change: "+470 bps" },
   { name: "Earnings per share (PKR)", y26: "8.43", y25: "2.73", change: "+208.8%" },
 ];
+// Third quarter (Jul-Sep) 2026 vs 2025, PKR million except EPS. Source: unaudited results filed Oct 2026
+const q3 = [
+  { name: "Net sales", y26: "29,495", y25: "27,745", change: "+6.3%" },
+  { name: "Gross profit", y26: "6,396", y25: "4,612", change: "+38.7%" },
+  { name: "Operating profit", y26: "3,383", y25: "2,223", change: "+52.2%" },
+  { name: "Finance costs", y26: "112", y25: "295", change: "-61.9%" },
+  { name: "Profit after tax", y26: "2,066", y25: "774", change: "+167.0%" },
+  { name: "Earnings per share (PKR)", y26: "2.69", y25: "1.01", change: "+166.3%" },
+];
+// Balance sheet at Sep 30, 2026 vs Dec 31, 2025, PKR million
+const bs = [
+  { name: "Total assets", now: "41,434", prev: "37,511" },
+  { name: "Total equity", now: "20,747", prev: "16,966" },
+  { name: "Cash, bank and short-term investments", now: "5,731", prev: "1,345" },
+  { name: "Short-term borrowings", now: "0.07", prev: "746" },
+];
 const segments = [
   { name: "Dairy-Based Products", value: "PKR 76.1B", note: "+9% revenue growth. Olper's Cream and Flavored Milk continued to grow." },
   { name: "Frozen Desserts (Omore)", value: "PKR 12.2B", note: "+18.3% revenue growth, driven by seasonal innovations." },
@@ -34,6 +50,7 @@ const segments = [
 ];
 
 const payouts = [
+  { date: "October 23, 2026", period: "30/09/2026 (9M)", details: "Nil cash dividend, nil bonus/right shares", closure: "n/a" },
   { date: "February 14, 2025 – 4:02 PM", period: "31/12/2024 (YR)", details: "28% (F) (D)", closure: "15/04/2025 – 21/04/2025" },
 ];
 
@@ -136,6 +153,52 @@ export default function FinancialsPage() {
                 <p className="mt-1 text-sm text-slate-600">{g.note}</p>
               </div>
             ))}
+          </div>
+        </section>
+
+        {/* Q3 and balance sheet */}
+        <section className="grid gap-8 lg:grid-cols-2">
+          <div>
+            <h2 className="font-[family-name:var(--font-display)] text-2xl text-slate-900">Third quarter 2026</h2>
+            <p className="mt-1 text-sm text-slate-500">July to September, PKR million, unaudited. Approved by the Board on October 23, 2026.</p>
+            <div className="mt-5 overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+              <table className="w-full text-sm">
+                <thead className="border-b border-slate-200 bg-slate-50">
+                  <tr><Th left>Metric</Th><Th>Q3 2026</Th><Th>Q3 2025</Th><Th>Change</Th></tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 tabular-nums">
+                  {q3.map((r) => (
+                    <tr key={r.name} className="hover:bg-emerald-50/40">
+                      <td className="px-5 py-3 font-medium text-slate-900">{r.name}</td>
+                      <td className="px-5 py-3 text-right font-semibold text-slate-900">{r.y26}</td>
+                      <td className="px-5 py-3 text-right text-slate-600">{r.y25}</td>
+                      <td className={`px-5 py-3 text-right font-medium ${r.change.startsWith("-") ? "text-slate-600" : "text-emerald-600"}`}>{r.change}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div>
+            <h2 className="font-[family-name:var(--font-display)] text-2xl text-slate-900">Balance sheet</h2>
+            <p className="mt-1 text-sm text-slate-500">PKR million. Sep 30, 2026 (unaudited) vs Dec 31, 2025 (audited).</p>
+            <div className="mt-5 overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+              <table className="w-full text-sm">
+                <thead className="border-b border-slate-200 bg-slate-50">
+                  <tr><Th left>Item</Th><Th>Sep 30, 2026</Th><Th>Dec 31, 2025</Th></tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 tabular-nums">
+                  {bs.map((r) => (
+                    <tr key={r.name} className="hover:bg-emerald-50/40">
+                      <td className="px-5 py-3 font-medium text-slate-900">{r.name}</td>
+                      <td className="px-5 py-3 text-right font-semibold text-slate-900">{r.now}</td>
+                      <td className="px-5 py-3 text-right text-slate-600">{r.prev}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         </section>
 

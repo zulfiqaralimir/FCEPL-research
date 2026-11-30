@@ -4,106 +4,92 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import Product3D from "./Product3D";
 
-const SRC = "/olpers-250ml.png";
+const SRC = "/olpers-250ml.png"; // the finished carton
+const EMPTY = "/olpers-empty.png"; // same carton with the printed glass removed
+const GLASS = "/olpers-glass.png"; // the printed glass of milk, cut out (132 x 289 px of the 282 x 466 source)
+
 const W = 224; // carton width in px (matches w-56 in Product3D)
 const H = Math.round((W * 466) / 282); // 370
-const TOTAL_MS = 5600; // keep in sync with --mr-total in globals.css
+const K = W / 282;
+const GW = Math.round(132 * K); // 105
+const GH = Math.round(289 * K); // 230
 
-const maskStyle = {
-  WebkitMaskImage: `url(${SRC})`,
-  maskImage: `url(${SRC})`,
-  WebkitMaskSize: "100% 100%",
-  maskSize: "100% 100%",
-} as const;
+const TOTAL_MS = 6000; // keep in sync with the 6s animations in globals.css
+const SHOW_PRODUCT_MS = 5650; // interactive carton fades in just before the overlay leaves
 
 const drops = [
-  { dx: -120, dy: -60 }, { dx: -80, dy: -130 }, { dx: -30, dy: -170 }, { dx: 30, dy: -170 },
-  { dx: 80, dy: -130 }, { dx: 120, dy: -60 }, { dx: -150, dy: 10 }, { dx: 150, dy: 10 },
+  { dx: -95, dy: -70 }, { dx: -60, dy: -125 }, { dx: -25, dy: -150 }, { dx: 15, dy: -160 },
+  { dx: 55, dy: -135 }, { dx: 90, dy: -85 }, { dx: -120, dy: -20 }, { dx: 110, dy: -30 },
 ];
 
 /**
- * Intro sequence, then the interactive 3D carton:
- * 1. A carton slides in from the left side with a 3D turn.
- * 2. A glass of milk rises out of it and tips over the centre.
- * 3. The milk pours into a carton-shaped mould and fills it up.
- * 4. The real carton appears with a splash, and the interactive 3D shot takes over.
+ * Sequence, then the interactive 3D carton:
+ * 1. A glass appears on its own.
+ * 2. Milk pours into the glass and fills it.
+ * 3. The carton, without its printed glass, slides in.
+ * 4. The glass lifts, flies over and settles into its place on the carton, with a splash of droplets,
+ *    giving the original pack. The interactive 3D shot then takes over.
  */
 export default function MilkReveal() {
   const [run, setRun] = useState(0);
   const [done, setDone] = useState(false);
+  const [showProduct, setShowProduct] = useState(false);
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setDone(true);
+      setShowProduct(true);
       return;
     }
     setDone(false);
-    const t = setTimeout(() => setDone(true), TOTAL_MS);
-    return () => clearTimeout(t);
+    setShowProduct(false);
+    const a = setTimeout(() => setShowProduct(true), SHOW_PRODUCT_MS);
+    const b = setTimeout(() => setDone(true), TOTAL_MS);
+    return () => {
+      clearTimeout(a);
+      clearTimeout(b);
+    };
   }, [run]);
 
   return (
     <div>
       <div className="relative mx-auto w-full max-w-md">
-        <Product3D src={SRC} alt="Olper's Full Cream Milk 250 ml pack" width={282} height={466} hidden={!done} />
+        <Product3D src={SRC} alt="Olper's Full Cream Milk 250 ml pack" width={282} height={466} hidden={!showProduct} />
 
         {!done && (
-          <div key={run} className="pointer-events-none absolute inset-0" aria-hidden>
-            {/* 1. carton arriving from the side */}
-            <div className="absolute left-1/2 top-1/2 -ml-28 -mt-[185px]" style={{ perspective: "900px" }}>
-              <div className="mr-carton-a">
-                <Image src={SRC} alt="" width={282} height={466} priority className="drop-shadow-[0_24px_30px_rgba(0,0,0,.5)]" style={{ width: W, height: H }} />
+          <div key={run} className="mr-stage pointer-events-none absolute inset-0" aria-hidden>
+            {/* 3. carton without its glass, arriving from the right */}
+            <div className="absolute left-1/2 top-1/2" style={{ marginLeft: -W / 2, marginTop: -H / 2, perspective: "900px" }}>
+              <div className="mr-carton">
+                <Image src={EMPTY} alt="" width={282} height={466} priority className="drop-shadow-[0_24px_30px_rgba(0,0,0,.5)]" style={{ width: W, height: H }} />
               </div>
             </div>
 
-            {/* 2. glass of milk rising out and tipping */}
-            <div className="absolute left-1/2 top-1/2 -ml-8 -mt-11">
-              <div className="mr-glass">
-                <svg width="64" height="88" viewBox="0 0 64 88">
-                  <defs>
-                    <linearGradient id="milkg" x1="0" y1="0" x2="1" y2="0">
-                      <stop offset="0" stopColor="#dbe7f5" />
-                      <stop offset="0.45" stopColor="#ffffff" />
-                      <stop offset="1" stopColor="#cfdcee" />
-                    </linearGradient>
-                  </defs>
-                  <path d="M5 6 H59 L52.5 83 Q52 88 47 88 H17 Q12 88 11.5 83 Z" fill="rgba(255,255,255,.18)" stroke="rgba(255,255,255,.8)" strokeWidth="2" />
-                  <path d="M8 16 H56 L51 82 Q50.6 85 47 85 H17 Q13.4 85 13 82 Z" fill="url(#milkg)" />
-                  <ellipse cx="32" cy="16" rx="24" ry="4" fill="#fff" />
-                  <path d="M12 22 L16 78" stroke="rgba(255,255,255,.9)" strokeWidth="3" strokeLinecap="round" />
-                </svg>
-              </div>
-            </div>
-
-            {/* 3a. milk stream */}
-            <div className="absolute left-1/2 top-1/2" style={{ marginLeft: 8, marginTop: -232 }}>
+            {/* 2. milk stream pouring into the glass */}
+            <div className="absolute left-1/2 top-1/2" style={{ marginLeft: -155, marginTop: -265 }}>
               <div className="mr-stream" />
             </div>
 
-            {/* 3b. carton-shaped mould filling with milk */}
-            <div className="mr-mould absolute left-1/2 top-1/2 -ml-28 -mt-[185px]" style={{ width: W, height: H, ...maskStyle }}>
-              <div className="mr-liquid">
-                <svg className="mr-wave" viewBox="0 0 480 24" preserveAspectRatio="none">
-                  <path d="M0 12 Q30 0 60 12 T120 12 T180 12 T240 12 T300 12 T360 12 T420 12 T480 12 V24 H0 Z" fill="#fff" />
-                </svg>
+            {/* 1 and 4. the glass: appears, fills with milk, flies onto the carton */}
+            <div className="absolute left-1/2 top-1/2" style={{ width: GW, height: GH, marginLeft: -GW / 2, marginTop: -GH / 2 }}>
+              <div className="mr-glass relative h-full w-full">
+                {/* empty glass */}
+                <Image
+                  src={GLASS}
+                  alt=""
+                  width={132}
+                  height={289}
+                  priority
+                  className="absolute inset-0 h-full w-full"
+                  style={{ filter: "grayscale(1) brightness(.7) drop-shadow(0 0 2px rgba(255,255,255,.9))", opacity: 0.3 }}
+                />
+                {/* milk rising inside it */}
+                <Image src={GLASS} alt="" width={132} height={289} priority className="mr-milk absolute inset-0 h-full w-full" />
               </div>
-              {/* soft shading so the milk-white mould still reads as a carton */}
-              <Image
-                src={SRC}
-                alt=""
-                width={282}
-                height={466}
-                className="mr-shade absolute inset-0"
-                style={{ width: W, height: H, filter: "grayscale(1) brightness(2.2) contrast(.5)", mixBlendMode: "multiply" }}
-              />
             </div>
 
-            {/* 4. real carton with splash */}
-            <div className="mr-final absolute left-1/2 top-1/2 -ml-28 -mt-[185px]">
-              <Image src={SRC} alt="" width={282} height={466} priority style={{ width: W, height: H }} />
-            </div>
-            <div className="absolute left-1/2 top-1/2" style={{ marginTop: -185 }}>
-              <div className="mr-ring" />
+            {/* splash as the glass lands */}
+            <div className="absolute left-1/2 top-1/2" style={{ marginLeft: -17, marginTop: -152 }}>
               {drops.map((d, i) => (
                 <span key={i} className="mr-drop" style={{ ["--dx" as string]: `${d.dx}px`, ["--dy" as string]: `${d.dy}px` }} />
               ))}

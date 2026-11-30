@@ -108,76 +108,56 @@ body {
   .p3d-float, .p3d-sway, .p3d-glare, .p3d-shadow, .p3d-disc, .kenburns { animation: none; }
 }
 
-/* ---------- milk reveal intro (total 5.6s) ---------- */
-.mr-carton-a { animation: mr-carton-a 5.6s linear both; transform-style: preserve-3d; }
-.mr-glass { animation: mr-glass 5.6s linear both; }
+/* ---------- milk reveal intro (total 6s) ---------- */
+.mr-stage { animation: mr-stage 6s linear both; }
+.mr-carton { animation: mr-carton 6s linear both; transform-style: preserve-3d; }
+.mr-glass { animation: mr-glass 6s linear both; }
+.mr-milk { animation: mr-milk 6s cubic-bezier(.4, 0, .3, 1) both; }
 .mr-stream {
-  width: 10px; height: 120px; border-radius: 6px; transform-origin: top;
+  width: 10px; height: 140px; border-radius: 6px; transform-origin: top;
   background: linear-gradient(90deg, #dbe7f5, #fff, #dbe7f5);
   box-shadow: 0 0 14px rgba(255, 255, 255, 0.7);
-  animation: mr-stream 5.6s linear both;
-}
-.mr-mould { animation: mr-mould 5.6s linear both; overflow: hidden; }
-.mr-liquid {
-  position: absolute; left: 0; right: 0; top: 0; height: 112%;
-  background: linear-gradient(180deg, #ffffff, #e3ecf8);
-  animation: mr-fill 5.6s cubic-bezier(.4, 0, .3, 1) both;
-}
-.mr-wave { position: absolute; left: 0; top: -22px; width: 200%; height: 24px; animation: mr-wave 1.2s linear infinite; }
-.mr-final { animation: mr-final 5.6s ease-out both; }
-.mr-ring {
-  position: absolute; left: -90px; top: -10px; width: 180px; height: 40px; border-radius: 50%;
-  border: 3px solid rgba(255, 255, 255, 0.9); opacity: 0;
-  animation: mr-ring 5.6s ease-out both;
+  animation: mr-stream 6s linear both;
 }
 .mr-drop {
   position: absolute; left: -6px; top: 0; width: 12px; height: 12px; border-radius: 50%;
   background: #fff; box-shadow: 0 0 10px rgba(255, 255, 255, 0.9); opacity: 0;
-  animation: mr-drop 5.6s ease-out both;
+  animation: mr-drop 6s ease-out both;
 }
-@keyframes mr-carton-a {
-  0% { transform: translateX(-300px) rotateY(80deg) scale(.7); opacity: 0; }
-  5% { opacity: 1; }
-  26% { transform: translateX(-140px) rotateY(-10deg) scale(.82); opacity: 1; }
-  57% { transform: translateX(-140px) rotateY(-10deg) scale(.82); opacity: 1; }
-  73% { transform: translateX(-250px) rotateY(50deg) scale(.6); opacity: 0; }
-  100% { transform: translateX(-250px) rotateY(50deg) scale(.6); opacity: 0; }
-}
+@keyframes mr-stage { 0%, 95% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes mr-glass {
-  0%, 24% { transform: translate(-140px, -130px) scale(.3) rotate(0); opacity: 0; }
-  28% { opacity: 1; }
-  43% { transform: translate(-95px, -250px) scale(1) rotate(0); opacity: 1; }
-  52% { transform: translate(60px, -262px) scale(1) rotate(-58deg); opacity: 1; }
-  70% { transform: translate(60px, -262px) scale(1) rotate(-62deg); opacity: 1; }
-  77% { transform: translate(60px, -300px) scale(.9) rotate(-20deg); opacity: 0; }
-  100% { opacity: 0; }
+  0% { transform: translate(-150px, -10px) scale(.3); opacity: 0; }
+  5% { opacity: 1; }
+  10% { transform: translate(-150px, -10px) scale(1.06); }
+  13%, 66% { transform: translate(-150px, -10px) scale(1); opacity: 1; }
+  72% { transform: translate(-150px, -72px) scale(1.1) rotate(-6deg); }
+  80% { transform: translate(-45px, -78px) scale(1.12) rotate(4deg); }
+  86% { transform: translate(-17.5px, -40px) scale(1) rotate(0); }
+  88% { transform: translate(-17.5px, -40px) scale(1.06, .94); }
+  91% { transform: translate(-17.5px, -40px) scale(.98, 1.03); }
+  94%, 100% { transform: translate(-17.5px, -40px) scale(1); opacity: 1; }
+}
+@keyframes mr-milk {
+  0%, 11% { clip-path: inset(100% 0 0 0); }
+  40%, 100% { clip-path: inset(0 0 0 0); }
 }
 @keyframes mr-stream {
-  0%, 51% { transform: scaleY(0); opacity: 0; }
-  52% { opacity: 1; }
-  57%, 70% { transform: scaleY(1); opacity: 1; }
-  75% { transform: scaleY(1); opacity: 0; }
-  100% { transform: scaleY(1); opacity: 0; }
+  0%, 9% { transform: scaleY(0); opacity: 0; }
+  10% { opacity: 1; }
+  18%, 38% { transform: scaleY(1); opacity: 1; }
+  42%, 100% { transform: scaleY(1); opacity: 0; }
 }
-@keyframes mr-mould { 0%, 51% { opacity: 0; } 52%, 80% { opacity: 1; } 82%, 100% { opacity: 0; } }
-@keyframes mr-fill { 0%, 53% { transform: translateY(100%); } 79%, 100% { transform: translateY(-4%); } }
-.mr-shade { animation: mr-shade 5.6s linear both; }
-@keyframes mr-shade { 0%, 66% { opacity: 0; } 80%, 100% { opacity: .5; } }
-@keyframes mr-wave { to { transform: translateX(-50%); } }
-@keyframes mr-final {
-  0%, 75% { opacity: 0; transform: scale(1.06); }
-  88%, 100% { opacity: 1; transform: scale(1); }
-}
-@keyframes mr-ring {
-  0%, 75% { opacity: 0; transform: scale(.4); }
-  78% { opacity: 1; }
-  92%, 100% { opacity: 0; transform: scale(2.2); }
+@keyframes mr-carton {
+  0%, 45% { transform: translateX(330px) rotateY(-80deg) scale(.8); opacity: 0; }
+  47% { opacity: 1; }
+  62% { transform: translateX(-14px) rotateY(10deg) scale(1); opacity: 1; }
+  68%, 100% { transform: translateX(0) rotateY(0) scale(1); opacity: 1; }
 }
 @keyframes mr-drop {
-  0%, 75% { opacity: 0; transform: translate(0, 0) scale(1); }
-  78% { opacity: 1; }
-  93%, 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.2); }
+  0%, 85% { opacity: 0; transform: translate(0, 0) scale(1); }
+  87% { opacity: 1; }
+  97%, 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.2); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .mr-carton-a, .mr-glass, .mr-stream, .mr-mould, .mr-liquid, .mr-wave, .mr-final, .mr-ring, .mr-drop, .mr-shade { animation: none; }
+  .mr-stage, .mr-carton, .mr-glass, .mr-milk, .mr-stream, .mr-drop { animation: none; }
 }

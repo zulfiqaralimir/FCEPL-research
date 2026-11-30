@@ -1,44 +1,79 @@
 // app/key-levels/page.tsx
 import Image from "next/image";
 import { getQuote, fmt } from "@/lib/psx";
+import { analyse, getHistory } from "@/lib/history";
 import { PageHero, Stat } from "@/components/TimeSeries";
 
-export const revalidate = 3600; // live price refreshes hourly
+export const revalidate = 3600; // price, volume and levels refresh hourly
 
-// Levels read from the daily chart (1D, PSX:FCEPL) saved on Nov 30, 2026. Approximate, to a few rupees.
-// They are static: update them when the chart changes.
-const levels = [
+type Row = { price: number; label: string; note: string; major: boolean };
+
+// Fallback only, used when Yahoo Finance cannot be reached: levels read by hand from the daily chart saved on Nov 30, 2026.
+const staticLevels: Row[] = [
   { price: 162.25, label: "Recent high", note: "Nov 30 high and the top of the chart. A daily close above it confirms the breakout.", major: true },
-  { price: 157.5, label: "September swing high", note: "Old resistance, now being retested. Price closed right here on Nov 30.", major: true },
+  { price: 157.5, label: "September swing high", note: "Old resistance, now being retested.", major: true },
   { price: 151, label: "Late-November base", note: "Consolidation just under the Nov 30 open (150 to 152).", major: false },
-  { price: 146.5, label: "Mid-November high", note: "Broken in the November rally (146 to 147).", major: false },
-  { price: 141, label: "Oct to Nov range top", note: "Top of the October to November range (140 to 142).", major: false },
-  { price: 138, label: "Rising trendline", note: "Your blue trendline from the March low near 64. It rises each day, so this is the Nov 30 value.", major: true },
-  { price: 132.5, label: "Sep to Oct range floor", note: "Floor of the September to October range (130 to 135).", major: false },
-  { price: 125, label: "October low", note: "The October low, which also touched the trendline and bounced (124 to 126).", major: true },
-  { price: 117, label: "May high", note: "The August breakout above this level started the main leg up (116 to 118).", major: false },
-  { price: 99.5, label: "July low", note: "Base of the June to July consolidation (99 to 100).", major: true },
+  { price: 146.5, label: "Mid-November high", note: "Broken in the November rally.", major: false },
+  { price: 141, label: "Oct to Nov range top", note: "Top of the October to November range.", major: false },
+  { price: 138, label: "Rising trendline", note: "Trendline from the March low, Nov 30 value.", major: true },
+  { price: 132.5, label: "Sep to Oct range floor", note: "Floor of the September to October range.", major: false },
+  { price: 125, label: "October low", note: "Touched the trendline and bounced.", major: true },
+  { price: 117, label: "May high", note: "The August breakout above this started the main leg up.", major: false },
+  { price: 99.5, label: "July low", note: "Base of the June to July consolidation.", major: true },
 ];
 
-const LO = 95;
-const HI = 166;
+const LO = 55;
+const HI = 168;
 const pos = (p: number) => ((HI - p) / (HI - LO)) * 100; // % from top
+const m = (v: number) => `${(v / 1_000_000).toFixed(2)}M`;
 
 export default async function KeyLevelsPage() {
-  const q = await getQuote();
+  const [q, bars] = await Promise.all([getQuote(), getHistory()]);
+  const a = bars ? analyse(bars) : null;
+
+  let levels: Row[] = staticLevels;
+  if (a) {
+    const rows: Row[] = a.levels.map((l) => {
+      if (l.kind === "high") return { price: l.price, label: "52-week high (daily)", note: `Highest high in the data, ${l.lastDate}.`, major: true };
+      if (l.kind === "low") return { price: l.price, label: "52-week low", note: `Lowest low in the data, ${l.lastDate}.`, major: true };
+      if (l.kind === "sma50") return { price: l.price, label: "50-day average", note: "Average close of the last 50 sessions. Often acts as a trend floor.", major: true };
+      return { price: l.price, label: `Swing level, tested ${l.touches} times`, note: `Price reversed here ${l.touches} times; last on ${l.lastDate}.`, major: l.touches >= 3 };
+    });
+    // Yahoo's daily bars stop at the previous close, so add today's live high from PSX when it is a new high
+    if (q.high52 > a.high52 + 0.01) {
+      const prev = rows.find((r) => r.label.startsWith("52-week high"));
+      if (prev) {
+        prev.label = "Previous high";
+        prev.major = true;
+      }
+      rows.push({ price: q.high52, label: "New high today (PSX)", note: "Today's high. A daily close above it confirms the breakout.", major: true });
+    }
+    levels = rows.sort((x, y) => y.price - x.price);
+  }
+
   const dist = (p: number) => ((p - q.price) / q.price) * 100;
   const above = levels.filter((l) => l.price > q.price).length;
+  const volMultiple = a ? q.volume / a.avgVol20 : null;
 
   return (
     <div>
       <PageHero
         eyebrow="Price analysis · Key levels"
         title="Support and resistance"
-        intro="Levels read from the FCEPL daily chart. The price marker is live from PSX and refreshes hourly."
+        intro={
+          a
+            ? `Worked out from ${a.bars} daily bars (${a.from} to ${a.to}, Yahoo Finance) and today's live PSX price. Refreshes hourly.`
+            : "Levels read from the FCEPL daily chart. The price marker is live from PSX and refreshes hourly."
+        }
       >
         <Stat label="Market price" value={`PKR ${fmt(q.price)}`} sub={`PSX · ${q.asOf}`} />
-        <Stat label="Levels above price" value={String(above)} sub="Resistance (acts as a ceiling)" />
-        <Stat label="Levels below price" value={String(levels.length - above)} sub="Support (acts as a floor)" />
+        <Stat
+          label="Volume today"
+          value={fmt(q.volume, 0)}
+          sub={volMultiple ? `${volMultiple.toFixed(1)}x the 20-day average (${m(a!.avgVol20)})` : "Shares traded today"}
+          tone={volMultiple && volMultiple > 1.5 ? "up" : undefined}
+        />
+        <Stat label="Levels above / below price" value={`${above} / ${levels.length - above}`} sub="Resistance / support" />
       </PageHero>
 
       <div className="mx-auto max-w-6xl space-y-12 px-6 py-14">
@@ -59,7 +94,6 @@ export default async function KeyLevelsPage() {
                   </div>
                 );
               })}
-              {/* live price */}
               <div className="absolute left-0 right-0 flex items-center" style={{ top: `${pos(q.price)}%` }}>
                 <span className="w-14 text-right text-sm font-bold tabular-nums text-sky-600">{fmt(q.price)}</span>
                 <span className="ml-[9px] h-3.5 w-3.5 -translate-x-[7px] animate-pulse rounded-full bg-sky-500 ring-4 ring-sky-200" />
@@ -104,6 +138,53 @@ export default async function KeyLevelsPage() {
           </div>
         </div>
 
+        {a && (
+          <div className="grid gap-8 lg:grid-cols-2">
+            <section>
+              <h2 className="font-[family-name:var(--font-display)] text-2xl text-slate-900">High-volume price zones</h2>
+              <p className="mt-1 text-sm text-slate-500">Where most shares changed hands over the year. Heavy zones tend to act as support or resistance.</p>
+              <div className="mt-5 grid gap-3 sm:grid-cols-3">
+                {a.zones.map((z, i) => (
+                  <div key={z.from} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <p className="text-xs uppercase tracking-wider text-slate-500">{i === 0 ? "Heaviest" : `No. ${i + 1}`}</p>
+                    <p className="mt-2 font-[family-name:var(--font-display)] text-2xl tabular-nums text-slate-900">
+                      {z.from.toFixed(0)} to {z.to.toFixed(0)}
+                    </p>
+                    <p className="mt-1 text-sm text-emerald-700">{z.share.toFixed(1)}% of the year&apos;s volume</p>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            <section>
+              <h2 className="font-[family-name:var(--font-display)] text-2xl text-slate-900">Breakout days</h2>
+              <p className="mt-1 text-sm text-slate-500">Close above the previous 20-day high on more than 1.5x the 20-day average volume.</p>
+              <div className="mt-5 overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <table className="w-full text-sm tabular-nums">
+                  <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
+                    <tr>
+                      <th className="px-4 py-3 text-left">Date</th>
+                      <th className="px-4 py-3 text-right">Close</th>
+                      <th className="px-4 py-3 text-right">Prior 20-day high</th>
+                      <th className="px-4 py-3 text-right">Volume</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {a.breakouts.map((b) => (
+                      <tr key={b.date} className="hover:bg-emerald-50/40">
+                        <td className="px-4 py-3 font-medium text-slate-900">{b.date}</td>
+                        <td className="px-4 py-3 text-right font-semibold text-slate-900">{fmt(b.close)}</td>
+                        <td className="px-4 py-3 text-right text-slate-600">{fmt(b.priorHigh)}</td>
+                        <td className="px-4 py-3 text-right text-emerald-700">{b.volMultiple.toFixed(1)}x ({m(b.volume)})</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+        )}
+
         <section>
           <h2 className="font-[family-name:var(--font-display)] text-2xl text-slate-900">The chart</h2>
           <p className="mt-1 text-sm text-slate-500">FCEPL daily, PSX, saved Nov 30, 2026, with the blue trendline from the March low.</p>
@@ -116,20 +197,23 @@ export default async function KeyLevelsPage() {
           <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-6">
             <h3 className="font-[family-name:var(--font-display)] text-lg text-slate-900">What would confirm a breakout</h3>
             <p className="mt-2 text-sm text-slate-700">
-              A daily close above 162.25, ideally on high volume. Above that there is no earlier resistance on this chart, so price is in discovery.
+              A daily close above {fmt(Math.max(q.high52, a?.high52 ?? 0))}, ideally on volume well above the 20-day average. Above that there is no earlier resistance in the data.
             </p>
           </div>
           <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6">
             <h3 className="font-[family-name:var(--font-display)] text-lg text-slate-900">What would signal caution</h3>
             <p className="mt-2 text-sm text-slate-700">
-              A close back below 150 to 152 would make Nov 30 a failed breakout. The next supports are 146 to 147, then 140 to 142.
+              A close back below the nearest support under the price would make today a failed breakout. Watch the levels below the NOW marker, starting with the closest.
             </p>
           </div>
         </div>
 
         <p className="text-sm text-slate-500">
-          Technical observations from a chart, not investment advice. Levels are approximate and static (the trendline rises daily). Price is live from
-          PSX{!q.live && " (PSX unreachable, showing last saved snapshot)"}.
+          Technical observations from price and volume data, not investment advice. Levels are swing highs and lows clustered within 1.5% of each other (a pivot is the
+          highest high or lowest low of 5 bars either side), plus the 52-week extremes and the 50-day average. Daily history comes from Yahoo Finance
+          (FCEPL.KA), which is unofficial and stops at the previous close; the price and today&apos;s volume are live from PSX
+          {!a && ". Yahoo was unreachable, so the hand-read levels are shown"}
+          {!q.live && " (PSX unreachable, showing last saved snapshot)"}.
         </p>
       </div>
     </div>

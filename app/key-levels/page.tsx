@@ -32,6 +32,15 @@ const nice = (d: string) => {
 const calDays = (a: string, b: string) => Math.round((Date.parse(iso(b)) - Date.parse(iso(a))) / 86_400_000);
 const took = (d: number) => (d >= 60 ? `${d} days (${(d / 30.4).toFixed(1)} months)` : d >= 14 ? `${d} days (${(d / 7).toFixed(1)} weeks)` : `${d} days`);
 
+const addDays = (d: string, n: number) => new Date(Date.parse(iso(d)) + n * 86_400_000).toISOString().slice(0, 10);
+const quantile = (a: number[], q: number) => {
+  const x = [...a].sort((u, v) => u - v);
+  if (!x.length) return 0;
+  const k = (x.length - 1) * q;
+  const f = Math.floor(k);
+  return x[f] + (x[Math.min(x.length - 1, f + 1)] - x[f]) * (k - f);
+};
+
 const LO = 55;
 const HI = 168;
 const pos = (p: number) => ((HI - p) / (HI - LO)) * 100; // % from top
@@ -78,6 +87,60 @@ export default async function KeyLevelsPage() {
   const rises = legs.filter((l) => l.dir === "rise");
   const falls = legs.filter((l) => l.dir === "fall");
   const avg = (a: Leg[]) => (a.length ? a.reduce((x, l) => x + l.pct, 0) / a.length : 0);
+
+  // Expected next swings, from the statistics of the completed cycles above (not a forecast)
+  type Scenario = { name: string; kind: "low" | "high"; price: [number, number]; date: [string, string] | null; timing?: string; basis: string };
+  const scenarios: Scenario[] = [];
+  const doneRises = rises.filter((l) => !l.ongoing);
+  const doneFalls = falls.filter((l) => !l.ongoing);
+  const cd = (l: Leg) => calDays(l.fromDate, l.toDate);
+  if (legs.length > 3 && doneRises.length >= 3 && doneFalls.length >= 3) {
+    const rp = doneRises.map((l) => l.pct);
+    const fp = doneFalls.map((l) => -l.pct); // positive fall sizes
+    const rd = doneRises.map(cd);
+    const fd = doneFalls.map(cd);
+    const cur = legs[legs.length - 1];
+    if (cur.dir === "rise") {
+      const hi = cur.to;
+      const hiDate = cur.toDate;
+      const lowA = hi * (1 - quantile(fp, 0.75) / 100);
+      const lowB = hi * (1 - quantile(fp, 0.5) / 100);
+      scenarios.push({
+        name: "Next low (pullback)",
+        kind: "low",
+        price: [lowA, lowB],
+        date: [addDays(hiDate, Math.round(quantile(fd, 0.25))), addDays(hiDate, Math.round(quantile(fd, 0.75)))],
+        basis: `Past falls: median ${quantile(fp, 0.5).toFixed(1)}%, deeper quarter ${quantile(fp, 0.75).toFixed(1)}%; they took ${Math.round(quantile(fd, 0.25))} to ${Math.round(quantile(fd, 0.75))} calendar days. Applied to the high of ${fmt(hi)}.`,
+      });
+      const lowMid = (lowA + lowB) / 2;
+      const lowMidDate = addDays(hiDate, Math.round(quantile(fd, 0.5)));
+      scenarios.push({
+        name: "Next high after that (rebound)",
+        kind: "high",
+        price: [lowMid * (1 + quantile(rp, 0.25) / 100), lowMid * (1 + quantile(rp, 0.5) / 100)],
+        date: [addDays(lowMidDate, Math.round(quantile(rd, 0.25))), addDays(lowMidDate, Math.round(quantile(rd, 0.75)))],
+        basis: `Past rises: quarter-low ${quantile(rp, 0.25).toFixed(1)}%, median ${quantile(rp, 0.5).toFixed(1)}%; they took ${Math.round(quantile(rd, 0.25))} to ${Math.round(quantile(rd, 0.75))} calendar days. Applied from the middle of the pullback zone.`,
+      });
+      const strong = doneRises.filter((l) => l.pct >= 50).length;
+      scenarios.push({
+        name: "If the current rise keeps going (strong-trend case)",
+        kind: "high",
+        price: [cur.from * (1 + quantile(rp, 0.75) / 100), cur.from * (1 + Math.max(...rp) / 100)],
+        date: iso(addDays(cur.fromDate, Math.max(...rd))) > todayIso() ? [addDays(cur.fromDate, Math.round(quantile(rd, 0.75))), addDays(cur.fromDate, Math.max(...rd))] : null,
+        timing: `No date estimate: this rise is already ${calDays(cur.fromDate, "today")} calendar days old, as long as the longest past rise (${Math.max(...rd)} days).`,
+        basis: `Measured from this rise's low of ${fmt(cur.from)}: the biggest past rises were ${quantile(rp, 0.75).toFixed(0)}% to ${Math.max(...rp).toFixed(0)}% (${strong} of ${doneRises.length} rises passed 50%). The current rise is already +${cur.pct.toFixed(1)}%.`,
+      });
+    } else {
+      const lo = cur.to;
+      scenarios.push({
+        name: "Next high (rebound)",
+        kind: "high",
+        price: [lo * (1 + quantile(rp, 0.25) / 100), lo * (1 + quantile(rp, 0.5) / 100)],
+        date: [addDays(cur.toDate, Math.round(quantile(rd, 0.25))), addDays(cur.toDate, Math.round(quantile(rd, 0.75)))],
+        basis: `Past rises: quarter-low ${quantile(rp, 0.25).toFixed(1)}%, median ${quantile(rp, 0.5).toFixed(1)}%, applied to the low of ${fmt(lo)}.`,
+      });
+    }
+  }
 
   const dist = (p: number) => ((p - q.price) / q.price) * 100;
   const above = levels.filter((l) => l.price > q.price).length;
@@ -276,6 +339,37 @@ export default async function KeyLevelsPage() {
                   ))}
                 </tbody>
               </table>
+            </div>
+          </section>
+        )}
+
+        {scenarios.length > 0 && (
+          <section>
+            <h2 className="font-[family-name:var(--font-display)] text-2xl text-slate-900">Expected next low and high, with timing</h2>
+            <p className="mt-1 text-sm text-slate-500">
+              A statistical estimate from this stock&apos;s own past cycles. It is not a forecast: it uses a single year with {rises.length} rises and {falls.length} falls, and price can break the pattern.
+            </p>
+            <div className="mt-5 grid gap-4 lg:grid-cols-3">
+              {scenarios.map((sc) => {
+                const inZone = levels.filter((l) => l.price >= Math.min(...sc.price) * 0.99 && l.price <= Math.max(...sc.price) * 1.01);
+                return (
+                  <div key={sc.name} className={`rounded-2xl border p-6 shadow-sm ${sc.kind === "low" ? "border-rose-200 bg-rose-50" : "border-emerald-200 bg-emerald-50"}`}>
+                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">{sc.name}</p>
+                    <p className="mt-3 font-[family-name:var(--font-display)] text-3xl tabular-nums text-slate-900">
+                      {fmt(Math.min(...sc.price))} to {fmt(Math.max(...sc.price))}
+                    </p>
+                    <p className="mt-1 text-sm font-medium text-slate-700">
+                      {sc.date ? `${nice(sc.date[0])} to ${nice(sc.date[1])}` : sc.timing}
+                    </p>
+                    <p className="mt-3 text-sm text-slate-600">{sc.basis}</p>
+                    {inZone.length > 0 && (
+                      <p className="mt-3 text-xs text-slate-500">
+                        Levels in this zone: {inZone.map((l) => fmt(l.price)).join(", ")}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </section>
         )}

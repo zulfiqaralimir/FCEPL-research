@@ -1,12 +1,7 @@
 // app/price-analysis/page.tsx
-// Figures below are the snapshot shown on the Stock page; update both together.
-const low52 = 63.86;
-const high52 = 162.25;
-const price = 157.5;
-const dayLow = 151.9;
-const dayHigh = 162.25;
-const cbLow = 136.66;
-const cbHigh = 167.02;
+import { getQuote, fmt } from "@/lib/psx";
+
+export const revalidate = 3600; // refresh from PSX at most once an hour
 
 const pct = (v: number, lo: number, hi: number) => ((v - lo) / (hi - lo)) * 100;
 
@@ -29,7 +24,9 @@ function Range({ title, lo, hi, mark, label }: { title: string; lo: number; hi: 
   );
 }
 
-export default function PriceAnalysisPage() {
+export default async function PriceAnalysisPage() {
+  const q = await getQuote();
+  const { price, low52, high52, dayLow, dayHigh, cbLow: cbLow, cbHigh } = q;
   return (
     <div className="mx-auto max-w-6xl px-6 py-14">
       <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-600">Price analysis</p>
@@ -37,7 +34,7 @@ export default function PriceAnalysisPage() {
         Where FCEPL trades in its range
       </h1>
       <p className="mt-3 max-w-2xl text-slate-600">
-        Last traded price of {price.toFixed(2)} PKR (PSX, 30 Nov 2026, 2:25 PM).
+        Last traded price of {fmt(price)} PKR (PSX, as of {q.asOf}). Refreshes hourly.{!q.live && " PSX unreachable, showing last saved snapshot."}
       </p>
 
       <div className="mt-10 grid gap-6 md:grid-cols-3">

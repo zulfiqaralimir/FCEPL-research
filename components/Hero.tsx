@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { TrendIcon, BarsIcon, NewsIcon } from "./Icons";
+import { getQuote, fmt } from "@/lib/psx";
 
-export default function Hero() {
+export default async function Hero() {
+  const q = await getQuote();
+  const up = q.change >= 0;
   return (
     <section className="relative isolate overflow-hidden bg-slate-950 text-white">
       <div className="hero-grid absolute inset-0 -z-10" />
@@ -27,7 +30,26 @@ export default function Hero() {
           FrieslandCampina Engro Pakistan Limited, gathered on one research desk.
         </p>
 
-        <div className="mt-10 flex flex-wrap justify-center gap-4">
+        <div className="mx-auto mt-10 inline-flex flex-wrap items-center justify-center gap-x-8 gap-y-3 rounded-2xl border border-white/10 bg-white/5 px-8 py-5 backdrop-blur">
+          <div className="text-left">
+            <p className="text-xs uppercase tracking-[0.18em] text-slate-400">Market price</p>
+            <p className="font-[family-name:var(--font-display)] text-4xl tabular-nums text-white">
+              PKR {fmt(q.price)}
+            </p>
+          </div>
+          <span className={`rounded-full px-3 py-1 text-sm font-medium tabular-nums ${up ? "bg-emerald-400/15 text-emerald-300" : "bg-rose-400/15 text-rose-300"}`}>
+            {up ? "▲" : "▼"} {fmt(Math.abs(q.change))} ({up ? "+" : "-"}{fmt(Math.abs(q.changePct))}%)
+          </span>
+          <div className="text-left">
+            <p className="text-xs uppercase tracking-[0.18em] text-slate-400">Volume</p>
+            <p className="text-2xl tabular-nums text-white">{fmt(q.volume, 0)}</p>
+          </div>
+          <p className="w-full text-xs text-slate-500">
+            PSX · as of {q.asOf} · refreshes hourly{!q.live && " · last saved snapshot"}
+          </p>
+        </div>
+
+        <div className="mt-8 flex flex-wrap justify-center gap-4">
           <Link href="/dashboard" className="rounded-full bg-gradient-to-r from-emerald-400 to-sky-500 px-7 py-3 font-medium text-slate-950 shadow-lg shadow-emerald-500/20 transition hover:scale-105">
             Open dashboard
           </Link>

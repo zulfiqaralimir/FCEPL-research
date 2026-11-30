@@ -1,7 +1,7 @@
 // app/key-levels/page.tsx
 import Image from "next/image";
 import { getQuote, fmt } from "@/lib/psx";
-import { analyse, getHistory } from "@/lib/history";
+import { analyse, cycles, getHistory, type Leg } from "@/lib/history";
 import { PageHero, Stat } from "@/components/TimeSeries";
 
 export const revalidate = 3600; // price, volume and levels refresh hourly
@@ -50,6 +50,24 @@ export default async function KeyLevelsPage() {
     }
     levels = rows.sort((x, y) => y.price - x.price);
   }
+
+  // Price cycles: each swing from low to high (rise) and high to low (fall), at least 10% each
+  let legs: Leg[] = [];
+  if (bars) {
+    const c = cycles(bars, 0.1);
+    legs = c.legs.map((l) => ({ ...l }));
+    const last = legs[legs.length - 1];
+    // today's live high from PSX extends the swing in progress when it is a new high
+    if (last && last.dir === "rise" && q.high52 > last.to) {
+      last.to = q.high52;
+      last.toDate = "today";
+      last.diff = last.to - last.from;
+      last.pct = (last.diff / last.from) * 100;
+    }
+  }
+  const rises = legs.filter((l) => l.dir === "rise");
+  const falls = legs.filter((l) => l.dir === "fall");
+  const avg = (a: Leg[]) => (a.length ? a.reduce((x, l) => x + l.pct, 0) / a.length : 0);
 
   const dist = (p: number) => ((p - q.price) / q.price) * 100;
   const above = levels.filter((l) => l.price > q.price).length;
@@ -183,6 +201,73 @@ export default async function KeyLevelsPage() {
               </div>
             </section>
           </div>
+        )}
+
+        {legs.length > 0 && (
+          <section>
+            <h2 className="font-[family-name:var(--font-display)] text-2xl text-slate-900">Price cycles: low to high</h2>
+            <p className="mt-1 text-sm text-slate-500">
+              Each swing of 10% or more, from the low to the high of the rise and from the high back to the low of the fall. Days are trading days.
+            </p>
+            <div className="mt-5 grid gap-3 sm:grid-cols-3">
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                <p className="text-xs uppercase tracking-wider text-slate-500">Average rise</p>
+                <p className="mt-2 font-[family-name:var(--font-display)] text-2xl text-emerald-700">+{avg(rises).toFixed(1)}%</p>
+                <p className="text-sm text-slate-500">{rises.length} rises</p>
+              </div>
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                <p className="text-xs uppercase tracking-wider text-slate-500">Average fall</p>
+                <p className="mt-2 font-[family-name:var(--font-display)] text-2xl text-rose-600">{avg(falls).toFixed(1)}%</p>
+                <p className="text-sm text-slate-500">{falls.length} falls</p>
+              </div>
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                <p className="text-xs uppercase tracking-wider text-slate-500">Biggest rise</p>
+                <p className="mt-2 font-[family-name:var(--font-display)] text-2xl text-emerald-700">
+                  +{Math.max(...rises.map((l) => l.pct)).toFixed(1)}%
+                </p>
+                <p className="text-sm text-slate-500">PKR {fmt(Math.max(...rises.map((l) => l.diff)))}</p>
+              </div>
+            </div>
+            <div className="mt-5 overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+              <table className="w-full text-sm tabular-nums">
+                <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
+                  <tr>
+                    <th className="px-4 py-3 text-left">Move</th>
+                    <th className="px-4 py-3 text-left">From (low or high)</th>
+                    <th className="px-4 py-3 text-left">To (high or low)</th>
+                    <th className="px-4 py-3 text-right">Difference (PKR)</th>
+                    <th className="px-4 py-3 text-right">Change</th>
+                    <th className="px-4 py-3 text-right">Days</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {legs.map((l) => (
+                    <tr key={l.fromDate} className="hover:bg-emerald-50/40">
+                      <td className="px-4 py-3">
+                        <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${l.dir === "rise" ? "bg-emerald-100 text-emerald-700" : "bg-rose-100 text-rose-700"}`}>
+                          {l.dir === "rise" ? "Rise" : "Fall"}
+                          {l.ongoing ? " (in progress)" : ""}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-slate-700">
+                        <span className="font-semibold text-slate-900">{fmt(l.from)}</span> · {l.fromDate}
+                      </td>
+                      <td className="px-4 py-3 text-slate-700">
+                        <span className="font-semibold text-slate-900">{fmt(l.to)}</span> · {l.toDate}
+                      </td>
+                      <td className={`px-4 py-3 text-right font-semibold ${l.diff > 0 ? "text-emerald-700" : "text-rose-600"}`}>
+                        {l.diff > 0 ? "+" : ""}{fmt(l.diff)}
+                      </td>
+                      <td className={`px-4 py-3 text-right ${l.diff > 0 ? "text-emerald-700" : "text-rose-600"}`}>
+                        {l.pct > 0 ? "+" : ""}{l.pct.toFixed(1)}%
+                      </td>
+                      <td className="px-4 py-3 text-right text-slate-600">{l.days}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
         )}
 
         <section>

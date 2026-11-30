@@ -136,3 +136,69 @@ export function analyse(bars: Bar[]): Analysis {
     low52,
   };
 }
+
+// ---------- price cycles (zigzag) ----------
+
+export type Pivot = { type: "low" | "high"; price: number; date: string; i: number };
+export type Leg = { dir: "rise" | "fall"; fromDate: string; toDate: string; from: number; to: number; diff: number; pct: number; days: number; ongoing: boolean };
+
+// Swings of at least `th` (10%) from the last extreme: a pivot is confirmed only once price has reversed by `th`.
+export function cycles(bars: Bar[], th = 0.1): { legs: Leg[]; pivots: Pivot[]; trend: "up" | "down" | null } {
+  const n = bars.length;
+  const pivots: Pivot[] = [];
+  let trend: "up" | "down" | null = null;
+  let lo = { p: bars[0].l, i: 0 };
+  let hi = { p: bars[0].h, i: 0 };
+  let ext = { p: 0, i: 0 };
+  const push = (type: "low" | "high", e: { p: number; i: number }) => pivots.push({ type, price: e.p, date: bars[e.i].date, i: e.i });
+
+  for (let i = 1; i < n; i++) {
+    const b = bars[i];
+    if (trend === null) {
+      if (b.h > hi.p) hi = { p: b.h, i };
+      if (b.l < lo.p) lo = { p: b.l, i };
+      if (b.h >= lo.p * (1 + th) && lo.i <= i) {
+        push("low", lo);
+        trend = "up";
+        ext = { p: b.h, i };
+      } else if (b.l <= hi.p * (1 - th) && hi.i <= i) {
+        push("high", hi);
+        trend = "down";
+        ext = { p: b.l, i };
+      }
+    } else if (trend === "up") {
+      if (b.h > ext.p) ext = { p: b.h, i };
+      else if (b.l <= ext.p * (1 - th)) {
+        push("high", ext);
+        trend = "down";
+        ext = { p: b.l, i };
+      }
+    } else {
+      if (b.l < ext.p) ext = { p: b.l, i };
+      else if (b.h >= ext.p * (1 + th)) {
+        push("low", ext);
+        trend = "up";
+        ext = { p: b.h, i };
+      }
+    }
+  }
+  if (trend) push(trend === "up" ? "high" : "low", ext); // the swing still in progress
+
+  const legs: Leg[] = [];
+  for (let k = 1; k < pivots.length; k++) {
+    const a = pivots[k - 1];
+    const b = pivots[k];
+    legs.push({
+      dir: b.price > a.price ? "rise" : "fall",
+      fromDate: a.date,
+      toDate: b.date,
+      from: a.price,
+      to: b.price,
+      diff: b.price - a.price,
+      pct: ((b.price - a.price) / a.price) * 100,
+      days: b.i - a.i,
+      ongoing: k === pivots.length - 1,
+    });
+  }
+  return { legs, pivots, trend };
+}

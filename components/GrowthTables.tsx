@@ -15,6 +15,24 @@ const nine = [
   { name: "Net margin (%)", a: 7.3, b: 2.6, kind: "pts" as const },
 ];
 
+// Pakistan real GDP growth by fiscal year (July to June), National Accounts Committee: FY2023 -0.2 (Economic Survey), FY2024 2.62 (final),
+// FY2025 3.11 (revised at the 118th meeting), FY2026 3.65 (provisional). FY2022 was not in the sources I read.
+// KSE-100 calendar-year change: 2023 about +55%, 2024 +84% (close 115,127), 2025 +51.2% (174,054). 2026 to date: PSX 176,885.38 on Nov 30 vs 174,054.
+// 2022 was not in the sources I read.
+const gdp: (number | null)[] = [null, -0.2, 2.62, 3.11, 3.65];
+const kse: (number | null)[] = [null, 55, 84, 51.2, ((176885.38 - 174054) / 174054) * 100];
+
+// From the Annual Report 2025 (PKR thousand): note 24 (export running finance), note 25 (collateral for provisional release of imported raw
+// materials), note 18 (imported plant and machinery under charge), note 14 (foreign-currency bank account), note 42 (related parties).
+const trade = [
+  { name: "Export running finance, loan against export sales (PKR m)", a: 169.325, b: 46.174, note: "SBP FE-25 scheme; shows export sales exist, but their value is not disclosed" },
+  { name: "Collateral for provisional release of imported raw materials (PKR m)", a: 352.586, b: 224.742, note: "Court-held guarantee, a rough marker of import volumes" },
+  { name: "Imported plant and machinery under charge (PKR m)", a: 668.774, b: null as number | null, note: "Security over imported machinery; 2024 not stated" },
+  { name: "Foreign-currency bank account (PKR m)", a: 610.017, b: 475.5, note: "Current account held in foreign currency" },
+  { name: "Sale of goods to associated companies (PKR m)", a: 2114.942, b: 3666.949, note: "Related-party sales; the report does not say if they are cross-border" },
+  { name: "Purchase of goods and services from associated companies (PKR m)", a: 316.304, b: 126.395, note: "Related-party purchases; may include imports, not specified" },
+];
+
 export default async function GrowthTables() {
   const [f, divs] = await Promise.all([getFinancials(), getDividends()]);
   const years = [...f.annual].reverse(); // oldest to newest: 2022..2025
@@ -114,6 +132,85 @@ export default async function GrowthTables() {
             </tbody>
           </table>
         </div>
+      </div>
+
+      <div>
+        <h3 className="font-[family-name:var(--font-display)] text-xl text-slate-900">Pakistan economy and the market, for comparison</h3>
+        <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <table className="w-full text-sm tabular-nums">
+            <thead className="border-b border-slate-200 bg-slate-50">
+              <tr>
+                <th className={`${th} text-left`}>Growth, %</th>
+                {[...years.map((y) => y.label), "2026"].map((y) => (
+                  <th key={y} className={`${th} text-right`}>{y}{y === "2026" ? " (to date)" : ""}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {[
+                { name: "Pakistan real GDP (fiscal year to June)", v: gdp },
+                { name: "KSE-100 index (calendar year)", v: kse },
+                { name: "FCEPL sales", v: [...growthRows[0].g, 10.1] },
+                { name: "FCEPL EPS", v: [...growthRows[2].g, 208.8] },
+              ].map((r) => (
+                <tr key={r.name} className="hover:bg-emerald-50/40">
+                  <td className="px-4 py-3 font-medium text-slate-900">{r.name}</td>
+                  {r.v.map((v, i) => (
+                    <td key={i} className={`px-4 py-3 text-right font-medium ${tone(v)}`}>{v === null ? "n/a" : `${sign(v)}%`}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-2 text-xs text-slate-500">
+          GDP is by fiscal year (July to June), shown under the calendar year it ends in, so it does not line up exactly with FCEPL&apos;s December year. FY2026 GDP is the
+          provisional 3.65%. The 2026 KSE-100 figure is the index at 176,885 (PSX, Nov 30) against the 2025 close of 174,054; FCEPL 2026 is the nine months to September. 2022 is
+          n/a because I did not find it in the sources. Sources:{" "}
+          <a className="text-emerald-700 underline" href="https://www.pbs.gov.pk/national-accounts-committee-nac-meeting/" target="_blank" rel="noopener noreferrer">PBS National Accounts Committee</a>,{" "}
+          <a className="text-emerald-700 underline" href="https://www.dawn.com/news/2000067" target="_blank" rel="noopener noreferrer">Dawn (GDP)</a>,{" "}
+          <a className="text-emerald-700 underline" href="https://dawn.com/news/1882380/stock-market-ends-2024-with-historic-84pc-gain" target="_blank" rel="noopener noreferrer">Dawn (KSE-100, 2024)</a>,{" "}
+          <a className="text-emerald-700 underline" href="https://mettisglobal.news/KSE100-caps-a-stellar-2025-57567" target="_blank" rel="noopener noreferrer">Mettis Global (KSE-100, 2025)</a>.
+        </p>
+      </div>
+
+      <div>
+        <h3 className="font-[family-name:var(--font-display)] text-xl text-slate-900">Exports and imports: what the Annual Report 2025 shows</h3>
+        <p className="mt-1 text-sm text-slate-500">
+          The report does not state export sales or the value of imports. These are the related figures it does give.
+        </p>
+        <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <table className="w-full text-sm tabular-nums">
+            <thead className="border-b border-slate-200 bg-slate-50">
+              <tr>
+                <th className={`${th} text-left`}>Item</th>
+                <th className={`${th} text-right`}>2025</th>
+                <th className={`${th} text-right`}>2024</th>
+                <th className={`${th} text-right`}>Change</th>
+                <th className={`${th} text-left`}>What it tells us</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {trade.map((r) => {
+                const ch = r.b ? ((r.a - r.b) / r.b) * 100 : null;
+                return (
+                  <tr key={r.name} className="align-top hover:bg-emerald-50/40">
+                    <td className="px-4 py-3 font-medium text-slate-900">{r.name}</td>
+                    <td className="px-4 py-3 text-right font-semibold text-slate-900">{fmt(r.a, 1)}</td>
+                    <td className="px-4 py-3 text-right text-slate-600">{r.b === null ? "n/a" : fmt(r.b, 1)}</td>
+                    <td className={`px-4 py-3 text-right font-medium ${tone(ch)}`}>{ch === null ? "n/a" : `${sign(ch)}%`}</td>
+                    <td className="px-4 py-3 text-slate-600">{r.note}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-2 text-xs text-slate-500">
+          Also from the report: foreign purchases are made against on-sight letters of credit with payment on delivery. The company imports plant and machinery and certain raw
+          materials, creating US dollar liabilities, and a 5% move in the rupee against the dollar would have had an immaterial effect on 2025 profit. Segment note 43 gives no
+          geographic split of sales.
+        </p>
       </div>
 
       <div>

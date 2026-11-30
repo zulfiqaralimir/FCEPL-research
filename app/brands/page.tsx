@@ -47,6 +47,12 @@ export default function BrandsPage() {
             >
               Official brands page ↗
             </a>
+            <a
+              href="/milk-in-motion"
+              className="ml-3 mt-8 inline-block rounded-full border border-white/20 px-7 py-3 font-medium text-white transition hover:border-emerald-400/60 hover:bg-white/5"
+            >
+              Milk in Motion (3D)
+            </a>
           </div>
           <MilkReveal />
         </div>

@@ -15,7 +15,7 @@ const items: Item[] = [
     Icon: BuildingIcon,
     children: [
       { href: "/company", label: "Profile" },
-      { href: "https://www.frieslandcampina.com/pk/brands/", label: "Brands ↗", external: true },
+      { href: "/brands", label: "Brands" },
     ],
   },
   {

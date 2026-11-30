@@ -23,8 +23,8 @@ export default function Header() {
     <header className="sticky top-0 z-50 border-b border-white/10 bg-slate-950/80 backdrop-blur-xl">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3">
         <Link href="/" className="flex items-center" aria-label="FrieslandCampina Engro Pakistan Limited - Home">
-          <span className="rounded-lg bg-white px-3 py-1.5 shadow-sm">
-            <Image src="/logo.png" alt="FrieslandCampina Engro Pakistan Limited" width={412} height={219} className="h-9 w-auto" priority />
+          <span className="block">
+            <Image src="/logo.png" alt="FrieslandCampina Engro Pakistan Limited" width={412} height={219} className="h-11 w-auto" priority />
           </span>
         </Link>
 
@@ -67,7 +67,7 @@ export default function Header() {
 
       {open && (
         <nav className="border-t border-white/10 px-6 pb-4 md:hidden" aria-label="Mobile">
-          <div className="mt-4 inline-block rounded-lg bg-white px-3 py-1.5">
+          <div className="mt-4 inline-block">
             <Image src="/logo.png" alt="FrieslandCampina Engro Pakistan Limited" width={412} height={219} className="h-8 w-auto" />
           </div>
           <ul className="mt-3 space-y-1">

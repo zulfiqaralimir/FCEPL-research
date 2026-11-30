@@ -26,7 +26,7 @@ export default function Footer() {
       <div className="relative mx-auto grid max-w-6xl gap-12 px-6 py-16 md:grid-cols-12">
         {/* Brand */}
         <div className="md:col-span-5">
-          <span className="inline-block rounded-xl bg-white px-4 py-2 shadow-lg shadow-emerald-500/10">
+          <span className="inline-block">
             <Image src="/logo.png" alt="FrieslandCampina Engro Pakistan Limited" width={412} height={219} className="h-14 w-auto" />
           </span>
           <p className="mt-5 max-w-sm text-[15px] leading-relaxed text-slate-400">

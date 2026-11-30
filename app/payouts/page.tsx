@@ -1,5 +1,21 @@
 // app/payouts/page.tsx
 import { PageHero, Stat } from "@/components/TimeSeries";
+import { getDividends } from "@/lib/history";
+import { getQuote, fmt } from "@/lib/psx";
+
+export const revalidate = 3600; // dividend list refreshes hourly
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const nice = (d: string) => {
+  const [y, m, day] = d.split("-").map(Number);
+  return `${day} ${MONTHS[m - 1]} ${y}`;
+};
+
+// Extra facts for dividends we can tie to filings (keyed by ex-dividend year).
+const known: Record<string, { fy: string; announced: string; closure: string }> = {
+  "2026": { fy: "FY2025 (final)", announced: "Recommended by the Directors in the Annual Report 2025", closure: "Not read from a filing" },
+  "2025": { fy: "FY2024 (final)", announced: "Feb 14, 2025", closure: "Apr 15 to 21, 2025" },
+};
 
 // Payout decisions announced to PSX. PSX loads its own payouts table with a script that blocks
 // automated requests, so these rows are typed in from the filings. Add a row when a new payout is announced.
@@ -33,7 +49,10 @@ const payouts = [
   },
 ];
 
-export default function PayoutsPage() {
+export default async function PayoutsPage() {
+  const [divs, q] = await Promise.all([getDividends(), getQuote()]);
+  const yearAgo = new Date(Date.now() - 365 * 86_400_000).toISOString().slice(0, 10);
+  const ttm = (divs ?? []).filter((d) => d.date >= yearAgo).reduce((a, d) => a + d.amount, 0);
   return (
     <div>
       <PageHero
@@ -47,6 +66,49 @@ export default function PayoutsPage() {
       </PageHero>
 
       <div className="mx-auto max-w-6xl space-y-8 px-6 py-14">
+        {divs && (
+          <section>
+            <h2 className="font-[family-name:var(--font-display)] text-2xl text-slate-900">Cash dividends paid, with dates</h2>
+            <p className="mt-1 text-sm text-slate-500">
+              Ex-dividend dates and amounts per share from Yahoo Finance, newest first. Trailing 12-month dividend: PKR {fmt(ttm)} per share, a yield of{" "}
+              {((ttm / q.price) * 100).toFixed(2)}% at PKR {fmt(q.price)}.
+            </p>
+            <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+              <table className="w-full text-sm tabular-nums">
+                <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
+                  <tr>
+                    <th className="px-4 py-3 text-left">Ex-dividend date</th>
+                    <th className="px-4 py-3 text-right">Per share (PKR)</th>
+                    <th className="px-4 py-3 text-right">% of Rs. 10 face value</th>
+                    <th className="px-4 py-3 text-left">For the year</th>
+                    <th className="px-4 py-3 text-left">Announced</th>
+                    <th className="px-4 py-3 text-left">Book closure</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {divs.map((d) => {
+                    const k = known[d.date.slice(0, 4)];
+                    return (
+                      <tr key={d.date} className="hover:bg-emerald-50/40">
+                        <td className="px-4 py-3 font-medium text-slate-900">{nice(d.date)}</td>
+                        <td className="px-4 py-3 text-right font-semibold text-emerald-700">{d.amount.toFixed(2)}</td>
+                        <td className="px-4 py-3 text-right text-slate-700">{(d.amount * 10).toFixed(0)}%</td>
+                        <td className="px-4 py-3 text-slate-700">{k?.fy ?? "Not matched to a filing"}</td>
+                        <td className="px-4 py-3 text-slate-600">{k?.announced ?? "-"}</td>
+                        <td className="px-4 py-3 text-slate-600">{k?.closure ?? "-"}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <p className="mt-2 text-xs text-slate-500">
+              No cash dividend appears between April 2018 and April 2025 in this data. Percent of face value assumes the Rs. 10 face value. The
+              older rows are as reported by Yahoo; check PSX for their book closure dates.
+            </p>
+          </section>
+        )}
+
         <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
           <table className="w-full text-sm">
             <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wider text-slate-500">

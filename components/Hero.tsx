@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { TrendIcon, BarsIcon, NewsIcon } from "./Icons";
 import { getQuote, fmt } from "@/lib/psx";
+import { getBeta } from "@/lib/history";
 
 export default async function Hero() {
-  const q = await getQuote();
+  const [q, b] = await Promise.all([getQuote(), getBeta()]);
   const dir = q.change > 0 ? "up" : q.change < 0 ? "down" : "flat";
   const color = { up: "text-emerald-400", down: "text-rose-400", flat: "text-sky-400" }[dir];
   const pill = {
@@ -52,8 +53,14 @@ export default async function Hero() {
             <p className="text-xs uppercase tracking-[0.18em] text-slate-400">Volume</p>
             <p className="text-2xl tabular-nums text-white">{fmt(q.volume, 0)}</p>
           </div>
+          <div className="text-left">
+            <p className="text-xs uppercase tracking-[0.18em] text-slate-400">Beta (weekly)</p>
+            <p className="text-2xl tabular-nums text-white">
+              {fmt(b.beta1y)} <span className="text-sm text-slate-400">1Y</span> · {fmt(b.beta2y)} <span className="text-sm text-slate-400">2Y</span>
+            </p>
+          </div>
           <p className="w-full text-xs text-slate-500">
-            PSX · as of {q.asOf} · refreshes hourly{!q.live && " · last saved snapshot"}
+            PSX · as of {q.asOf} · beta vs a basket of 16 large PSX stocks (not the KSE-100) · refreshes hourly{!q.live && " · last saved snapshot"}
           </p>
         </div>
 

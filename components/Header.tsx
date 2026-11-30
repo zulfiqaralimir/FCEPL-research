@@ -28,6 +28,7 @@ const items: Item[] = [
       { href: "/key-financials", label: "Key Financials" },
       { href: "/eps-time-series", label: "EPS Time Series" },
       { href: "/sales-time-series", label: "Sales Time Series" },
+      { href: "/returns", label: "Returns vs Market" },
       { href: "/payouts", label: "Payouts" },
     ],
   },

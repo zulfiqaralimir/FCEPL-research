@@ -202,3 +202,181 @@ export function cycles(bars: Bar[], th = 0.1): { legs: Leg[]; pivots: Pivot[]; t
   }
   return { legs, pivots, trend };
 }
+
+// ---------- dividends (ex-dividend dates) ----------
+
+export type Dividend = { date: string; amount: number };
+
+export async function getDividends(): Promise<Dividend[] | null> {
+  try {
+    const res = await fetch("https://query1.finance.yahoo.com/v8/finance/chart/FCEPL.KA?range=max&interval=3mo&events=div", {
+      headers: { "User-Agent": "Mozilla/5.0 (compatible; FCEPL-research)" },
+      next: { revalidate: 3600 },
+    });
+    if (!res.ok) throw new Error(`Yahoo ${res.status}`);
+    const j = await res.json();
+    const r = j.chart.result[0];
+    const off: number = r.meta.gmtoffset ?? 18000;
+    const ev = r.events?.dividends ?? {};
+    const out: Dividend[] = Object.values(ev).map((d) => {
+      const x = d as { date: number; amount: number };
+      return { date: new Date((x.date + off) * 1000).toISOString().slice(0, 10), amount: x.amount };
+    });
+    out.sort((a, b) => (a.date < b.date ? 1 : -1));
+    return out.length ? out : null;
+  } catch {
+    return null;
+  }
+}
+
+// ---------- beta ----------
+
+// Free sources do not provide the KSE-100 history, so the market is an equal-weighted basket of 16 large,
+// liquid PSX stocks (banks, energy, fertiliser, cement, tech). Beta = covariance(stock, market) / variance(market)
+// of weekly returns. Weekly returns are used because FCEPL trades thinly and daily returns understate beta.
+export const BETA_BASKET = ["HBL", "OGDC", "LUCK", "MCB", "PPL", "FFC", "UBL", "MEBL", "EFERT", "HUBC", "PSO", "SYS", "POL", "MARI", "FATIMA", "BAHL"];
+
+export type Beta = { beta2y: number; corr2y: number; n2y: number; beta1y: number; corr1y: number; n1y: number; basket: number; live: boolean };
+
+// Snapshot computed on 30 Nov 2026 (used if Yahoo is unreachable)
+export const BETA_SNAPSHOT: Beta = { beta2y: 0.46, corr2y: 0.38, n2y: 103, beta1y: 0.85, corr1y: 0.47, n1y: 52, basket: 16, live: false };
+
+async function weekly(sym: string): Promise<Record<string, number> | null> {
+  try {
+    const res = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${sym}.KA?range=2y&interval=1wk`, {
+      headers: { "User-Agent": "Mozilla/5.0 (compatible; FCEPL-research)" },
+      next: { revalidate: 3600 },
+    });
+    if (!res.ok) return null;
+    const r = (await res.json()).chart.result[0];
+    const off: number = r.meta.gmtoffset ?? 18000;
+    const c = r.indicators.quote[0].close as (number | null)[];
+    const out: Record<string, number> = {};
+    r.timestamp.forEach((t: number, i: number) => {
+      if (c[i] != null) out[new Date((t + off) * 1000).toISOString().slice(0, 10)] = c[i] as number;
+    });
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+const returns = (px: Record<string, number>) => {
+  const d = Object.keys(px).sort();
+  const r: Record<string, number> = {};
+  for (let i = 1; i < d.length; i++) r[d[i]] = px[d[i]] / px[d[i - 1]] - 1;
+  return r;
+};
+
+function stats(x: number[], m: number[]) {
+  const mx = mean(x);
+  const mm = mean(m);
+  let cov = 0, vx = 0, vm = 0;
+  for (let i = 0; i < x.length; i++) {
+    cov += (x[i] - mx) * (m[i] - mm);
+    vx += (x[i] - mx) ** 2;
+    vm += (m[i] - mm) ** 2;
+  }
+  return { beta: cov / vm, corr: cov / Math.sqrt(vx * vm) };
+}
+
+export async function getBeta(): Promise<Beta> {
+  try {
+    const [stock, ...rest] = await Promise.all(["FCEPL", ...BETA_BASKET].map(weekly));
+    if (!stock) throw new Error("no stock data");
+    const basket = rest.filter((x): x is Record<string, number> => x !== null).map(returns);
+    if (basket.length < 8) throw new Error("basket too small");
+    const rs = returns(stock);
+    const dates = Object.keys(rs).sort().filter((d) => basket.every((b) => d in b));
+    if (dates.length < 40) throw new Error("too few weeks");
+    const x = dates.map((d) => rs[d]);
+    const m = dates.map((d) => mean(basket.map((b) => b[d])));
+    const a = stats(x, m);
+    const y = stats(x.slice(-52), m.slice(-52));
+    return { beta2y: a.beta, corr2y: a.corr, n2y: dates.length, beta1y: y.beta, corr1y: y.corr, n1y: Math.min(52, dates.length), basket: basket.length, live: true };
+  } catch {
+    return BETA_SNAPSHOT;
+  }
+}
+
+// ---------- returns by year, half year and quarter ----------
+
+export type PeriodReturn = { label: string; kind: "year" | "half" | "quarter"; fcepl: number; market: number; partial: boolean };
+
+async function monthly(sym: string): Promise<Record<string, number> | null> {
+  try {
+    const res = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${sym}.KA?range=10y&interval=1mo`, {
+      headers: { "User-Agent": "Mozilla/5.0 (compatible; FCEPL-research)" },
+      next: { revalidate: 3600 },
+    });
+    if (!res.ok) return null;
+    const r = (await res.json()).chart.result[0];
+    const off: number = r.meta.gmtoffset ?? 18000;
+    const c = r.indicators.quote[0].close as (number | null)[];
+    const out: Record<string, number> = {};
+    r.timestamp.forEach((t: number, i: number) => {
+      if (c[i] != null) out[new Date((t + off) * 1000).toISOString().slice(0, 7)] = c[i] as number;
+    });
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+const ym = (y: number, m: number) => `${y}-${String(m).padStart(2, "0")}`; // m is 1..12
+
+// Price returns from month-end closes. The "market" is the equal-weighted basket used for beta (Yahoo has no KSE-100 history):
+// for each period, the average of the basket stocks' returns, each bought at the start of the period.
+export async function getReturns(): Promise<{ rows: PeriodReturn[]; basket: number; last: string } | null> {
+  try {
+    const all = await Promise.all(["FCEPL", ...BETA_BASKET].map(monthly));
+    const f = all[0];
+    if (!f) return null;
+    const basket = all.slice(1).filter((x): x is Record<string, number> => x !== null);
+    if (basket.length < 8) return null;
+    const months = Object.keys(f).sort();
+    const last = months[months.length - 1];
+    const [ly, lm] = last.split("-").map(Number);
+    const ret = (px: Record<string, number>, s: string, e: string) => (px[s] && px[e] ? px[e] / px[s] - 1 : null);
+    const period = (label: string, kind: PeriodReturn["kind"], sY: number, sM: number, eY: number, eM: number): PeriodReturn | null => {
+      const s = ym(sY, sM);
+      const e = ym(eY, eM);
+      const fr = ret(f, s, e);
+      const mr = basket.map((b) => ret(b, s, e)).filter((x): x is number => x !== null);
+      if (fr === null || mr.length < 8) return null;
+      return { label, kind, fcepl: fr * 100, market: (mr.reduce((a, b) => a + b, 0) / mr.length) * 100, partial: eY * 12 + eM >= ly * 12 + lm && eM !== 12 && !(eM === 6 && kind === "half" && false) };
+    };
+    const rows: PeriodReturn[] = [];
+    const firstYear = Number(months[0].slice(0, 4)) + 1;
+    for (let y = ly; y >= firstYear; y--) {
+      // year (start = Dec of previous year)
+      const endM = y === ly ? lm : 12;
+      const yr = period(y === ly ? `${y} (to date)` : `${y}`, "year", y - 1, 12, y, endM);
+      if (yr) rows.push({ ...yr, partial: y === ly && lm < 12 });
+      // halves
+      for (const h of [2, 1]) {
+        const sM = h === 1 ? 12 : 6;
+        const sY = h === 1 ? y - 1 : y;
+        const eM = h === 1 ? 6 : 12;
+        if (y === ly && eM > lm && !(h === 2 && lm > 6)) continue;
+        const e = y === ly ? Math.min(eM, lm) : eM;
+        if (y === ly && h === 2 && lm <= 6) continue;
+        const r = period(`H${h} ${y}${y === ly && e < eM ? " (to date)" : ""}`, "half", sY, sM, y, e);
+        if (r) rows.push({ ...r, partial: y === ly && e < eM });
+      }
+      // quarters
+      for (const q of [4, 3, 2, 1]) {
+        const eM = q * 3;
+        if (y === ly && eM - 2 > lm) continue;
+        const e = y === ly ? Math.min(eM, lm) : eM;
+        const sM = (q - 1) * 3 === 0 ? 12 : (q - 1) * 3;
+        const sY = q === 1 ? y - 1 : y;
+        const r = period(`Q${q} ${y}${y === ly && e < eM ? " (to date)" : ""}`, "quarter", sY, sM, y, e);
+        if (r) rows.push({ ...r, partial: y === ly && e < eM });
+      }
+    }
+    return { rows, basket: basket.length, last };
+  } catch {
+    return null;
+  }
+}

@@ -2,7 +2,9 @@
 
 import Image from "next/image";
 import { useEffect, useState } from "react";
-import Product3D from "./Product3D";
+import dynamic from "next/dynamic";
+
+const Carton3D = dynamic(() => import("./Carton3D"), { ssr: false });
 
 const SRC = "/olpers-250ml.png"; // the finished carton
 const EMPTY = "/olpers-empty.png"; // same carton with the printed glass removed
@@ -54,7 +56,7 @@ export default function MilkReveal() {
   return (
     <div>
       <div className="relative mx-auto w-full max-w-md">
-        <Product3D src={SRC} alt="Olper's Full Cream Milk 250 ml pack" width={282} height={466} hidden={!showProduct} />
+        <Carton3D hidden={!showProduct} />
 
         {!done && (
           <div key={run} className="mr-stage pointer-events-none absolute inset-0" aria-hidden>

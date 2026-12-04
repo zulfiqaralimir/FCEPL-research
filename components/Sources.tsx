@@ -8,6 +8,8 @@ const sources = [
     href: "https://dps.psx.com.pk/company/FCEPL",
     Icon: GlobeIcon,
     logo: "/psx-logo.png",
+    logoAlt: "Pakistan Stock Exchange Limited",
+    logoClass: "h-16 w-auto",
   },
   {
     title: "FrieslandCampina Pakistan",
@@ -20,6 +22,9 @@ const sources = [
     desc: "Interactive price charts, technical indicators and community ideas for FCEPL.",
     href: "https://www.tradingview.com/symbols/PSX-FCEPL/",
     Icon: BarsIcon,
+    logo: "/tradingview-logo.png",
+    logoAlt: "TradingView",
+    logoClass: "h-8 w-auto",
   },
 ];
 
@@ -39,7 +44,7 @@ export default function Sources() {
         </p>
 
         <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-2">
-          {sources.map(({ title, desc, href, Icon, logo }) => (
+          {sources.map(({ title, desc, href, Icon, logo, logoAlt, logoClass }) => (
             <a
               key={href}
               href={href}
@@ -50,7 +55,7 @@ export default function Sources() {
               <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-400 to-sky-500" />
               <div className="flex items-start justify-between">
                 {logo ? (
-                  <Image src={logo} alt="Pakistan Stock Exchange Limited" width={435} height={500} className="h-16 w-auto" />
+                  <Image src={logo} alt={logoAlt ?? title} width={logo.includes("trading") ? 1508 : 435} height={logo.includes("trading") ? 199 : 500} className={logoClass} />
                 ) : (
                   <span className="grid h-12 w-12 place-items-center rounded-xl bg-emerald-50 text-emerald-600">
                     <Icon className="h-7 w-7" />

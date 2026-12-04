@@ -53,23 +53,23 @@ export default function Sources() {
         </p>
 
         <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-2">
-          {sources.map(({ title, desc, href, Icon, logo, logoAlt, logoClass }) => (
+          {sources.map(({ title, desc, href, Icon, logo, logoAlt, logoClass }, i) => (
             <a
               key={href}
+              style={{ animationDelay: `${i * 0.15}s` }}
               href={href}
               target="_blank"
               rel="noopener noreferrer"
-              className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-7 shadow-sm transition hover:-translate-y-1 hover:border-emerald-400 hover:shadow-xl"
+              className="card-in group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-7 shadow-sm transition hover:-translate-y-1 hover:border-emerald-400 hover:shadow-xl"
             >
               <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-400 to-sky-500" />
               <div className="flex items-start justify-between">
-                {logo ? (
-                  <Image src={logo} alt={logoAlt ?? title} width={size[logo][0]} height={size[logo][1]} className={logoClass} />
-                ) : (
+                <div className="flex items-center gap-4">
                   <span className="grid h-12 w-12 place-items-center rounded-xl bg-emerald-50 text-emerald-600">
                     <Icon className="h-7 w-7" />
                   </span>
-                )}
+                  <Image src={logo} alt={logoAlt} width={size[logo][0]} height={size[logo][1]} className={logoClass} />
+                </div>
                 <span className="text-slate-400 transition group-hover:text-emerald-500">
                   <ExternalIcon />
                 </span>

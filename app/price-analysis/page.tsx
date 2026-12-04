@@ -1,5 +1,7 @@
 // app/price-analysis/page.tsx
 import { getQuote, fmt } from "@/lib/psx";
+import { getHistory } from "@/lib/history";
+import PriceHistory from "@/components/PriceHistory";
 
 export const revalidate = 3600; // refresh from PSX at most once an hour
 
@@ -26,6 +28,7 @@ function Range({ title, lo, hi, mark, label }: { title: string; lo: number; hi: 
 
 export default async function PriceAnalysisPage() {
   const q = await getQuote();
+  const bars = await getHistory();
   const { price, low52, high52, dayLow, dayHigh, cbLow: cbLow, cbHigh } = q;
   return (
     <div className="mx-auto max-w-6xl px-6 py-14">
@@ -48,6 +51,7 @@ export default async function PriceAnalysisPage() {
         <div><p className="text-sm text-slate-400">Above 52-week low</p><p className="text-2xl text-white">{(((price - low52) / low52) * 100).toFixed(1)}%</p></div>
         <div><p className="text-sm text-slate-400">Day range width</p><p className="text-2xl text-white">{(((dayHigh - dayLow) / price) * 100).toFixed(1)}%</p></div>
       </div>
+      {bars ? <PriceHistory bars={bars} /> : <p className="mt-10 text-slate-500">Daily price history is unavailable right now.</p>}
     </div>
   );
 }

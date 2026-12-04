@@ -152,6 +152,11 @@ export default function PriceHistory({ bars }: { bars: Bar[] }) {
               <rect x={x - cw / 2} y={top} width={cw} height={bh} fill={col} />
               <rect x={x - cw / 2} y={H - PB - vh} width={cw} height={vh} fill={col} opacity={0.25} />
               {b.bo && <path d={`M${x} ${y(b.h) - 4} l-4 -8 h8 z`} fill="#f59e0b" stroke="#b45309" strokeWidth={0.5} />}
+              {b.bo && view.length <= 160 && (
+                <text x={x} y={y(b.h) - 16} textAnchor="middle" fontSize="11" fontWeight="600" fill="#b45309">
+                  {b.bo.c.toFixed(1)}
+                </text>
+              )}
             </g>
           );
         })}
@@ -192,7 +197,7 @@ export default function PriceHistory({ bars }: { bars: Bar[] }) {
           </tbody>
         </table>
       </div>
-      <p className="mt-3 text-xs text-slate-500">Breakout = close above the previous 20-day high on more than 1.5x the 20-day average volume (amber triangle on the chart). In weekly and monthly views a bar is flagged if any day inside it was a breakout. Source: Yahoo Finance (FCEPL.KA), refreshed hourly. The CSV holds the range and interval selected above.</p>
+      <p className="mt-3 text-xs text-slate-500">Breakout = close above the previous 20-day high on more than 1.5x the 20-day average volume (amber triangle on the chart, labelled with the breakout price when 160 bars or fewer are shown). In weekly and monthly views a bar is flagged if any day inside it was a breakout. Source: Yahoo Finance (FCEPL.KA), refreshed hourly. The CSV holds the range and interval selected above.</p>
     </section>
   );
 }

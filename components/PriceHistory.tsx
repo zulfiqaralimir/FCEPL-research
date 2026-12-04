@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { Bar } from "@/lib/history";
 
 const RANGES = [
@@ -25,9 +25,24 @@ function groupKey(date: string, iv: Interval) {
   return d.toISOString().slice(0, 10);
 }
 
-function aggregate(bars: Bar[], iv: Interval): Bar[] {
+type Row = Bar & { x?: number }; // x = volume multiple when the bar (or a day inside it) is a breakout
+
+// Breakout: daily close above the previous 20-day high on more than 1.5x the 20-day average volume
+// (same rule as the Key Levels page). Returns date -> volume multiple.
+function findBreakouts(bars: Bar[]): Map<string, number> {
+  const m = new Map<string, number>();
+  for (let i = 20; i < bars.length; i++) {
+    const w = bars.slice(i - 20, i);
+    const prior = Math.max(...w.map((b) => b.h));
+    const avg = w.reduce((t, b) => t + b.v, 0) / 20;
+    if (bars[i].c > prior && bars[i].v > 1.5 * avg) m.set(bars[i].date, bars[i].v / avg);
+  }
+  return m;
+}
+
+function aggregate(bars: Row[], iv: Interval): Row[] {
   if (iv === "D") return bars;
-  const out: Bar[] = [];
+  const out: Row[] = [];
   let key = "";
   for (const b of bars) {
     const k = groupKey(b.date, iv);
@@ -37,6 +52,7 @@ function aggregate(bars: Bar[], iv: Interval): Bar[] {
       last.l = Math.min(last.l, b.l);
       last.c = b.c;
       last.v += b.v;
+      if (b.x) last.x = Math.max(last.x ?? 0, b.x);
     } else {
       out.push({ ...b });
       key = k;
@@ -45,7 +61,7 @@ function aggregate(bars: Bar[], iv: Interval): Bar[] {
   return out;
 }
 
-const W = 900, H = 380, PL = 52, PR = 12, PT = 12, PB = 28, VH = 60;
+const W = 1400, H = 460, PL = 52, PR = 12, PT = 12, PB = 28, VH = 60;
 
 export default function PriceHistory({ bars }: { bars: Bar[] }) {
   const [days, setDays] = useState(183);
@@ -54,7 +70,9 @@ export default function PriceHistory({ bars }: { bars: Bar[] }) {
   const [showAll, setShowAll] = useState(false);
 
   const cutoff = days ? new Date(Date.now() - days * 864e5).toISOString().slice(0, 10) : "";
-  const view = aggregate(bars.filter((b) => b.date >= cutoff), iv);
+  const bo = useMemo(() => findBreakouts(bars), [bars]);
+  const rows: Row[] = bars.filter((b) => b.date >= cutoff).map((b) => ({ ...b, x: bo.get(b.date) }));
+  const view = aggregate(rows, iv);
   const lo = Math.min(...view.map((b) => b.l));
   const hi = Math.max(...view.map((b) => b.h));
   const maxV = Math.max(...view.map((b) => b.v));
@@ -66,7 +84,7 @@ export default function PriceHistory({ bars }: { bars: Bar[] }) {
   const hb = hover != null ? view[hover] : null;
 
   function downloadCsv() {
-    const rows = ["Date,Open,High,Low,Close,Volume", ...view.map((b) => `${b.date},${b.o},${b.h},${b.l},${b.c},${b.v}`)];
+    const rows = ["Date,Open,High,Low,Close,Volume,Breakout,Volume vs 20d avg", ...view.map((b) => `${b.date},${b.o},${b.h},${b.l},${b.c},${b.v},${b.x ? "Yes" : ""},${b.x ? b.x.toFixed(1) + "x" : ""}`)];
     const blob = new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -109,7 +127,7 @@ export default function PriceHistory({ bars }: { bars: Bar[] }) {
       </div>
 
       <p className="mt-2 h-5 text-sm text-slate-500">
-        {hb ? `${hb.date} · O ${hb.o.toFixed(2)} · H ${hb.h.toFixed(2)} · L ${hb.l.toFixed(2)} · C ${hb.c.toFixed(2)} · Vol ${hb.v.toLocaleString()}` : "Hover over a candle for its values. Green closes up, red closes down."}
+        {hb ? `${hb.date} · O ${hb.o.toFixed(2)} · H ${hb.h.toFixed(2)} · L ${hb.l.toFixed(2)} · C ${hb.c.toFixed(2)} · Vol ${hb.v.toLocaleString()}${hb.x ? ` · BREAKOUT (${hb.x.toFixed(1)}x avg volume)` : ""}` : "Hover over a candle for its values. Green closes up, red closes down."}
       </p>
 
       <svg viewBox={`0 0 ${W} ${H}`} className="mt-2 w-full" onMouseLeave={() => setHover(null)} role="img" aria-label="FCEPL candlestick chart">
@@ -132,6 +150,7 @@ export default function PriceHistory({ bars }: { bars: Bar[] }) {
               <line x1={x} x2={x} y1={y(b.h)} y2={y(b.l)} stroke={col} />
               <rect x={x - cw / 2} y={top} width={cw} height={bh} fill={col} />
               <rect x={x - cw / 2} y={H - PB - vh} width={cw} height={vh} fill={col} opacity={0.25} />
+              {b.x && <path d={`M${x} ${y(b.h) - 4} l-4 -8 h8 z`} fill="#f59e0b" stroke="#b45309" strokeWidth={0.5} />}
             </g>
           );
         })}
@@ -152,7 +171,7 @@ export default function PriceHistory({ bars }: { bars: Bar[] }) {
         <table className="w-full text-right text-sm">
           <thead className="sticky top-0 bg-slate-50 text-slate-500">
             <tr>
-              {["Date", "Open", "High", "Low", "Close", "Volume"].map((h, i) => (
+              {["Date", "Open", "High", "Low", "Close", "Volume", "Breakout"].map((h, i) => (
                 <th key={h} className={`px-4 py-2 font-medium ${i === 0 ? "text-left" : ""}`}>{h}</th>
               ))}
             </tr>
@@ -166,12 +185,13 @@ export default function PriceHistory({ bars }: { bars: Bar[] }) {
                 <td className="px-4 py-2">{b.l.toFixed(2)}</td>
                 <td className={`px-4 py-2 font-medium ${b.c >= b.o ? "text-emerald-600" : "text-rose-600"}`}>{b.c.toFixed(2)}</td>
                 <td className="px-4 py-2">{b.v.toLocaleString()}</td>
+                <td className="px-4 py-2">{b.x ? <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">Breakout · {b.x.toFixed(1)}x vol</span> : ""}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <p className="mt-3 text-xs text-slate-500">Source: Yahoo Finance (FCEPL.KA), refreshed hourly. The CSV holds the range and interval selected above.</p>
+      <p className="mt-3 text-xs text-slate-500">Breakout = close above the previous 20-day high on more than 1.5x the 20-day average volume (amber triangle on the chart). In weekly and monthly views a bar is flagged if any day inside it was a breakout. Source: Yahoo Finance (FCEPL.KA), refreshed hourly. The CSV holds the range and interval selected above.</p>
     </section>
   );
 }

@@ -31,7 +31,7 @@ export default async function PriceAnalysisPage() {
   const bars = await getFullHistory();
   const { price, low52, high52, dayLow, dayHigh, cbLow: cbLow, cbHigh } = q;
   return (
-    <div className="mx-auto max-w-6xl px-6 py-14">
+    <div className="mx-auto max-w-[1600px] px-4 py-14 md:px-8">
       <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-600">Price analysis</p>
       <h1 className="mt-2 font-[family-name:var(--font-display)] text-4xl tracking-tight text-slate-900">
         Where FCEPL trades in its range

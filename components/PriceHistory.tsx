@@ -25,17 +25,18 @@ function groupKey(date: string, iv: Interval) {
   return d.toISOString().slice(0, 10);
 }
 
-type Row = Bar & { x?: number }; // x = volume multiple when the bar (or a day inside it) is a breakout
+type BO = { m: number; c: number; p: number }; // volume multiple, breakout close, prior 20-day high
+type Row = Bar & { bo?: BO }; // x = volume multiple when the bar (or a day inside it) is a breakout
 
 // Breakout: daily close above the previous 20-day high on more than 1.5x the 20-day average volume
 // (same rule as the Key Levels page). Returns date -> volume multiple.
-function findBreakouts(bars: Bar[]): Map<string, number> {
-  const m = new Map<string, number>();
+function findBreakouts(bars: Bar[]): Map<string, BO> {
+  const m = new Map<string, BO>();
   for (let i = 20; i < bars.length; i++) {
     const w = bars.slice(i - 20, i);
     const prior = Math.max(...w.map((b) => b.h));
     const avg = w.reduce((t, b) => t + b.v, 0) / 20;
-    if (bars[i].c > prior && bars[i].v > 1.5 * avg) m.set(bars[i].date, bars[i].v / avg);
+    if (bars[i].c > prior && bars[i].v > 1.5 * avg) m.set(bars[i].date, { m: bars[i].v / avg, c: bars[i].c, p: prior });
   }
   return m;
 }
@@ -52,7 +53,7 @@ function aggregate(bars: Row[], iv: Interval): Row[] {
       last.l = Math.min(last.l, b.l);
       last.c = b.c;
       last.v += b.v;
-      if (b.x) last.x = Math.max(last.x ?? 0, b.x);
+      if (b.bo && (!last.bo || b.bo.m > last.bo.m)) last.bo = b.bo;
     } else {
       out.push({ ...b });
       key = k;
@@ -71,7 +72,7 @@ export default function PriceHistory({ bars }: { bars: Bar[] }) {
 
   const cutoff = days ? new Date(Date.now() - days * 864e5).toISOString().slice(0, 10) : "";
   const bo = useMemo(() => findBreakouts(bars), [bars]);
-  const rows: Row[] = bars.filter((b) => b.date >= cutoff).map((b) => ({ ...b, x: bo.get(b.date) }));
+  const rows: Row[] = bars.filter((b) => b.date >= cutoff).map((b) => ({ ...b, bo: bo.get(b.date) }));
   const view = aggregate(rows, iv);
   const lo = Math.min(...view.map((b) => b.l));
   const hi = Math.max(...view.map((b) => b.h));
@@ -84,7 +85,7 @@ export default function PriceHistory({ bars }: { bars: Bar[] }) {
   const hb = hover != null ? view[hover] : null;
 
   function downloadCsv() {
-    const rows = ["Date,Open,High,Low,Close,Volume,Breakout,Volume vs 20d avg", ...view.map((b) => `${b.date},${b.o},${b.h},${b.l},${b.c},${b.v},${b.x ? "Yes" : ""},${b.x ? b.x.toFixed(1) + "x" : ""}`)];
+    const rows = ["Date,Open,High,Low,Close,Volume,Breakout,Breakout price,Prior 20d high,Volume vs 20d avg", ...view.map((b) => `${b.date},${b.o},${b.h},${b.l},${b.c},${b.v},${b.bo ? "Yes" : ""},${b.bo ? b.bo.c : ""},${b.bo ? b.bo.p : ""},${b.bo ? b.bo.m.toFixed(1) + "x" : ""}`)];
     const blob = new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -127,7 +128,7 @@ export default function PriceHistory({ bars }: { bars: Bar[] }) {
       </div>
 
       <p className="mt-2 h-5 text-sm text-slate-500">
-        {hb ? `${hb.date} · O ${hb.o.toFixed(2)} · H ${hb.h.toFixed(2)} · L ${hb.l.toFixed(2)} · C ${hb.c.toFixed(2)} · Vol ${hb.v.toLocaleString()}${hb.x ? ` · BREAKOUT (${hb.x.toFixed(1)}x avg volume)` : ""}` : "Hover over a candle for its values. Green closes up, red closes down."}
+        {hb ? `${hb.date} · O ${hb.o.toFixed(2)} · H ${hb.h.toFixed(2)} · L ${hb.l.toFixed(2)} · C ${hb.c.toFixed(2)} · Vol ${hb.v.toLocaleString()}${hb.bo ? ` · BREAKOUT at ${hb.bo.c.toFixed(2)} (above ${hb.bo.p.toFixed(2)}, ${hb.bo.m.toFixed(1)}x avg volume)` : ""}` : "Hover over a candle for its values. Green closes up, red closes down."}
       </p>
 
       <svg viewBox={`0 0 ${W} ${H}`} className="mt-2 w-full" onMouseLeave={() => setHover(null)} role="img" aria-label="FCEPL candlestick chart">
@@ -150,7 +151,7 @@ export default function PriceHistory({ bars }: { bars: Bar[] }) {
               <line x1={x} x2={x} y1={y(b.h)} y2={y(b.l)} stroke={col} />
               <rect x={x - cw / 2} y={top} width={cw} height={bh} fill={col} />
               <rect x={x - cw / 2} y={H - PB - vh} width={cw} height={vh} fill={col} opacity={0.25} />
-              {b.x && <path d={`M${x} ${y(b.h) - 4} l-4 -8 h8 z`} fill="#f59e0b" stroke="#b45309" strokeWidth={0.5} />}
+              {b.bo && <path d={`M${x} ${y(b.h) - 4} l-4 -8 h8 z`} fill="#f59e0b" stroke="#b45309" strokeWidth={0.5} />}
             </g>
           );
         })}
@@ -178,14 +179,14 @@ export default function PriceHistory({ bars }: { bars: Bar[] }) {
           </thead>
           <tbody>
             {shown.map((b) => (
-              <tr key={b.date} className={`border-t border-slate-100 ${b.x ? "bg-amber-50" : ""}`}>
+              <tr key={b.date} className={`border-t border-slate-100 ${b.bo ? "bg-amber-50" : ""}`}>
                 <td className="px-4 py-2 text-left text-slate-700">{b.date}</td>
                 <td className="px-4 py-2">{b.o.toFixed(2)}</td>
                 <td className="px-4 py-2">{b.h.toFixed(2)}</td>
                 <td className="px-4 py-2">{b.l.toFixed(2)}</td>
                 <td className={`px-4 py-2 font-medium ${b.c >= b.o ? "text-emerald-600" : "text-rose-600"}`}>{b.c.toFixed(2)}</td>
                 <td className="px-4 py-2">{b.v.toLocaleString()}</td>
-                <td className="px-4 py-2">{b.x ? <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">Breakout · {b.x.toFixed(1)}x vol</span> : ""}</td>
+                <td className="px-4 py-2">{b.bo ? <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">Breakout at {b.bo.c.toFixed(2)} · above {b.bo.p.toFixed(2)} · {b.bo.m.toFixed(1)}x vol</span> : ""}</td>
               </tr>
             ))}
           </tbody>

@@ -34,7 +34,16 @@ export default function Footer() {
             Limited: price action, financial statements and company news, in
             one place.
           </p>
-          <span className="mt-6 inline-flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/5 px-3 py-1 text-xs tracking-wide text-emerald-300">
+          <a
+            href="https://dps.psx.com.pk/company/FCEPL"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-6 flex w-fit items-center gap-3 rounded-xl bg-white px-3 py-2"
+          >
+            <Image src="/psx-logo.png" alt="Pakistan Stock Exchange Limited" width={435} height={500} className="h-14 w-auto" />
+            <span className="text-xs text-slate-600">Market data from the<br />Pakistan Stock Exchange</span>
+          </a>
+          <span className="mt-4 inline-flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/5 px-3 py-1 text-xs tracking-wide text-emerald-300">
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
             Personal research project
           </span>

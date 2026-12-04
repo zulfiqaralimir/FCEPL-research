@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { BarsIcon, BuildingIcon, ExternalIcon, FileIcon, GlobeIcon, NewsIcon } from "./Icons";
 
 const sources = [
@@ -6,6 +7,7 @@ const sources = [
     desc: "Live quote, company profile, announcements and financial reports straight from the Pakistan Stock Exchange.",
     href: "https://dps.psx.com.pk/company/FCEPL",
     Icon: GlobeIcon,
+    logo: "/psx-logo.png",
   },
   {
     title: "FrieslandCampina Pakistan",
@@ -37,7 +39,7 @@ export default function Sources() {
         </p>
 
         <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-2">
-          {sources.map(({ title, desc, href, Icon }) => (
+          {sources.map(({ title, desc, href, Icon, logo }) => (
             <a
               key={href}
               href={href}
@@ -47,9 +49,13 @@ export default function Sources() {
             >
               <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-400 to-sky-500" />
               <div className="flex items-start justify-between">
-                <span className="grid h-12 w-12 place-items-center rounded-xl bg-emerald-50 text-emerald-600">
-                  <Icon className="h-7 w-7" />
-                </span>
+                {logo ? (
+                  <Image src={logo} alt="Pakistan Stock Exchange Limited" width={435} height={500} className="h-16 w-auto" />
+                ) : (
+                  <span className="grid h-12 w-12 place-items-center rounded-xl bg-emerald-50 text-emerald-600">
+                    <Icon className="h-7 w-7" />
+                  </span>
+                )}
                 <span className="text-slate-400 transition group-hover:text-emerald-500">
                   <ExternalIcon />
                 </span>

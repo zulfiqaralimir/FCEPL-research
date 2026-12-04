@@ -62,6 +62,21 @@ function aggregate(bars: Row[], iv: Interval): Row[] {
   return out;
 }
 
+const SMAS = [
+  { key: "sma20", n: 20, color: "#2563eb" },
+  { key: "sma50", n: 50, color: "#9333ea" },
+  { key: "sma200", n: 200, color: "#0f172a" },
+] as const;
+
+function sma(c: number[], n: number): (number | null)[] {
+  let sum = 0;
+  return c.map((v, i) => {
+    sum += v;
+    if (i >= n) sum -= c[i - n];
+    return i >= n - 1 ? sum / n : null;
+  });
+}
+
 const W = 1400, H = 460, PL = 52, PR = 12, PT = 12, PB = 28, VH = 60;
 
 export default function PriceHistory({ bars }: { bars: Bar[] }) {
@@ -69,11 +84,16 @@ export default function PriceHistory({ bars }: { bars: Bar[] }) {
   const [iv, setIv] = useState<Interval>("D");
   const [hover, setHover] = useState<number | null>(null);
   const [showAll, setShowAll] = useState(false);
+  const [on, setOn] = useState({ sma20: false, sma50: true, sma200: false, vol: true, bo: true, line: false });
+  const [my, setMy] = useState<number | null>(null); // crosshair y in chart units
+  const tog = (k: keyof typeof on) => setOn((o) => ({ ...o, [k]: !o[k] }));
 
   const cutoff = days ? new Date(Date.now() - days * 864e5).toISOString().slice(0, 10) : "";
   const bo = useMemo(() => findBreakouts(bars), [bars]);
-  const rows: Row[] = bars.filter((b) => b.date >= cutoff).map((b) => ({ ...b, bo: bo.get(b.date) }));
-  const view = aggregate(rows, iv);
+  const all = useMemo(() => aggregate(bars.map((b) => ({ ...b, bo: bo.get(b.date) })), iv), [bars, bo, iv]);
+  const view = all.filter((b) => b.date >= cutoff);
+  const off = all.length - view.length;
+  const smaVals = useMemo(() => Object.fromEntries(SMAS.map((m) => [m.key, sma(all.map((b) => b.c), m.n)])), [all]);
   const lo = Math.min(...view.map((b) => b.l));
   const hi = Math.max(...view.map((b) => b.h));
   const maxV = Math.max(...view.map((b) => b.v));
@@ -83,6 +103,7 @@ export default function PriceHistory({ bars }: { bars: Bar[] }) {
   const cw = Math.max(1, Math.min(10, step * 0.65));
   const ticks = Array.from({ length: 5 }, (_, i) => lo + ((hi - lo) * i) / 4);
   const hb = hover != null ? view[hover] : null;
+  const priceAt = (yy: number) => hi - ((yy - PT) / ph) * (hi - lo);
 
   function downloadCsv() {
     const rows = ["Date,Open,High,Low,Close,Volume,Breakout,Breakout price,Prior 20d high,Volume vs 20d avg", ...view.map((b) => `${b.date},${b.o},${b.h},${b.l},${b.c},${b.v},${b.bo ? "Yes" : ""},${b.bo ? b.bo.c : ""},${b.bo ? b.bo.p : ""},${b.bo ? b.bo.m.toFixed(1) + "x" : ""}`)];
@@ -128,10 +149,41 @@ export default function PriceHistory({ bars }: { bars: Bar[] }) {
       </div>
 
       <p className="mt-2 h-5 text-sm text-slate-500">
-        {hb ? `${hb.date} · O ${hb.o.toFixed(2)} · H ${hb.h.toFixed(2)} · L ${hb.l.toFixed(2)} · C ${hb.c.toFixed(2)} · Vol ${hb.v.toLocaleString()}${hb.bo ? ` · BREAKOUT at ${hb.bo.c.toFixed(2)} (above ${hb.bo.p.toFixed(2)}, ${hb.bo.m.toFixed(1)}x avg volume)` : ""}` : "Hover over a candle for its values. Green closes up, red closes down."}
+        {hb ? `${hb.date} · O ${hb.o.toFixed(2)} · H ${hb.h.toFixed(2)} · L ${hb.l.toFixed(2)} · C ${hb.c.toFixed(2)} · Vol ${hb.v.toLocaleString()}${SMAS.filter((m) => on[m.key] && smaVals[m.key][off + hover!] != null).map((m) => ` · SMA${m.n} ${(smaVals[m.key][off + hover!] as number).toFixed(2)}`).join("")}${hb.bo ? ` · BREAKOUT at ${hb.bo.c.toFixed(2)} (above ${hb.bo.p.toFixed(2)}, ${hb.bo.m.toFixed(1)}x avg volume)` : ""}` : "Hover over the chart for values and a price crosshair. Green closes up, red closes down."}
       </p>
 
-      <svg viewBox={`0 0 ${W} ${H}`} className="mt-2 w-full" onMouseLeave={() => setHover(null)} role="img" aria-label="FCEPL candlestick chart">
+      <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+        <span className="text-slate-500">Tools:</span>
+        {([
+          ["line", "Line chart"],
+          ["sma20", "SMA 20"],
+          ["sma50", "SMA 50"],
+          ["sma200", "SMA 200"],
+          ["vol", "Volume"],
+          ["bo", "Breakouts"],
+        ] as const).map(([k, label]) => (
+          <button
+            key={k}
+            onClick={() => tog(k)}
+            aria-pressed={on[k]}
+            className={`rounded-md border px-2.5 py-1 ${on[k] ? "border-emerald-500 bg-emerald-50 text-emerald-700" : "border-slate-300 text-slate-500 hover:bg-slate-100"}`}
+          >
+            {label}
+          </button>
+        ))}
+        <span className="text-xs text-slate-400">SMA = simple moving average of closes (in bars of the chosen interval)</span>
+      </div>
+
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        className="mt-2 w-full"
+        onMouseMove={(e) => {
+          const bb = e.currentTarget.getBoundingClientRect();
+          const yy = ((e.clientY - bb.top) / bb.height) * H;
+          setMy(yy >= PT && yy <= PT + ph ? yy : null);
+        }}
+        onMouseLeave={() => { setHover(null); setMy(null); }}
+        role="img" aria-label="FCEPL candlestick chart">
         {ticks.map((t) => (
           <g key={t}>
             <line x1={PL} x2={W - PR} y1={y(t)} y2={y(t)} stroke="#e2e8f0" />
@@ -144,15 +196,15 @@ export default function PriceHistory({ bars }: { bars: Bar[] }) {
           const col = up ? "#059669" : "#e11d48";
           const top = y(Math.max(b.o, b.c));
           const bh = Math.max(1, Math.abs(y(b.o) - y(b.c)));
-          const vh = (b.v / maxV) * VH;
+          const vh = on.vol ? (b.v / maxV) * VH : 0;
           return (
             <g key={b.date} onMouseEnter={() => setHover(i)}>
               <rect x={x - step / 2} y={PT} width={step} height={H - PT - PB} fill={hover === i ? "#f1f5f9" : "transparent"} />
-              <line x1={x} x2={x} y1={y(b.h)} y2={y(b.l)} stroke={col} />
-              <rect x={x - cw / 2} y={top} width={cw} height={bh} fill={col} />
+              {!on.line && <line x1={x} x2={x} y1={y(b.h)} y2={y(b.l)} stroke={col} />}
+              {!on.line && <rect x={x - cw / 2} y={top} width={cw} height={bh} fill={col} />}
               <rect x={x - cw / 2} y={H - PB - vh} width={cw} height={vh} fill={col} opacity={0.25} />
-              {b.bo && <path d={`M${x} ${y(b.h) - 4} l-4 -8 h8 z`} fill="#f59e0b" stroke="#b45309" strokeWidth={0.5} />}
-              {b.bo && view.length <= 160 && (
+              {on.bo && b.bo && <path d={`M${x} ${y(b.h) - 4} l-4 -8 h8 z`} fill="#f59e0b" stroke="#b45309" strokeWidth={0.5} />}
+              {on.bo && b.bo && view.length <= 160 && (
                 <text x={x} y={y(b.h) - 16} textAnchor="middle" fontSize="11" fontWeight="600" fill="#b45309">
                   {b.bo.c.toFixed(1)}
                 </text>
@@ -160,6 +212,22 @@ export default function PriceHistory({ bars }: { bars: Bar[] }) {
             </g>
           );
         })}
+        {on.line && (
+          <polyline fill="none" stroke="#0f766e" strokeWidth={1.8} points={view.map((b, i) => `${PL + step * i + step / 2},${y(b.c)}`).join(" ")} />
+        )}
+        {SMAS.filter((m) => on[m.key]).map((m) => {
+          const pts = view.map((_, i) => ({ i, v: smaVals[m.key][off + i] })).filter((d) => d.v != null);
+          return pts.length > 1 ? (
+            <polyline key={m.key} fill="none" stroke={m.color} strokeWidth={1.4} points={pts.map((d) => `${PL + step * d.i + step / 2},${y(d.v as number)}`).join(" ")} />
+          ) : null;
+        })}
+        {my != null && (
+          <g pointerEvents="none">
+            <line x1={PL} x2={W - PR} y1={my} y2={my} stroke="#64748b" strokeDasharray="4 4" />
+            <rect x={W - PR - 58} y={my - 9} width={58} height={18} rx={3} fill="#0f172a" />
+            <text x={W - PR - 29} y={my + 4} textAnchor="middle" fontSize="11" fill="#fff">{priceAt(my).toFixed(2)}</text>
+          </g>
+        )}
         {[0, Math.floor(view.length / 2), view.length - 1].map((i) => (
           <text key={i} x={PL + step * i + step / 2} y={H - 8} textAnchor={i === 0 ? "start" : i === view.length - 1 ? "end" : "middle"} fontSize="11" fill="#64748b">
             {view[i].date}

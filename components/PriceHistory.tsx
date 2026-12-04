@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Bar } from "@/lib/history";
 
 const RANGES = [
@@ -77,6 +77,15 @@ function sma(c: number[], n: number): (number | null)[] {
   });
 }
 
+type Pt = { t: number; p: number }; // time (ms) and price, so drawings survive range and interval changes
+type Shape = { k: "t" | "r"; a: Pt; b: Pt } | { k: "h"; p: number };
+const TOOLS = [
+  { key: "t", label: "Trend line", hint: "click two points" },
+  { key: "h", label: "Horizontal line", hint: "click once" },
+  { key: "r", label: "Rectangle", hint: "click two corners" },
+] as const;
+const STORE = "fcepl-chart-drawings";
+
 const W = 1400, H = 460, PL = 52, PR = 12, PT = 12, PB = 28, VH = 60;
 
 export default function PriceHistory({ bars }: { bars: Bar[] }) {
@@ -86,6 +95,16 @@ export default function PriceHistory({ bars }: { bars: Bar[] }) {
   const [showAll, setShowAll] = useState(false);
   const [on, setOn] = useState({ sma20: false, sma50: true, sma200: false, vol: true, bo: true, line: false });
   const [my, setMy] = useState<number | null>(null); // crosshair y in chart units
+  const [mx, setMx] = useState<number | null>(null);
+  const [tool, setTool] = useState<"" | "t" | "h" | "r">("");
+  const [pend, setPend] = useState<Pt | null>(null);
+  const [shapes, setShapes] = useState<Shape[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    try { setShapes(JSON.parse(localStorage.getItem(STORE) || "[]")); } catch {}
+    setLoaded(true);
+  }, []);
+  useEffect(() => { if (loaded) localStorage.setItem(STORE, JSON.stringify(shapes)); }, [shapes, loaded]);
   const tog = (k: keyof typeof on) => setOn((o) => ({ ...o, [k]: !o[k] }));
 
   const cutoff = days ? new Date(Date.now() - days * 864e5).toISOString().slice(0, 10) : "";
@@ -104,6 +123,30 @@ export default function PriceHistory({ bars }: { bars: Bar[] }) {
   const ticks = Array.from({ length: 5 }, (_, i) => lo + ((hi - lo) * i) / 4);
   const hb = hover != null ? view[hover] : null;
   const priceAt = (yy: number) => hi - ((yy - PT) / ph) * (hi - lo);
+  const ts = view.map((b) => Date.parse(b.date));
+  const xOf = (t: number) => {
+    if (view.length < 2) return PL;
+    let i = 0;
+    while (i < view.length - 2 && ts[i + 1] <= t) i++;
+    return PL + step * (i + (t - ts[i]) / (ts[i + 1] - ts[i])) + step / 2;
+  };
+  const tOf = (x: number) => {
+    if (view.length < 2) return ts[0];
+    const f = (x - PL - step / 2) / step;
+    const i = Math.max(0, Math.min(view.length - 2, Math.floor(f)));
+    return ts[i] + (f - i) * (ts[i + 1] - ts[i]);
+  };
+  const dateStr = (t: number) => new Date(t).toISOString().slice(0, 10);
+
+  function place(x: number, yy: number) {
+    const pt = { t: tOf(x), p: priceAt(yy) };
+    if (tool === "h") setShapes((a) => [...a, { k: "h", p: pt.p }]);
+    else if (tool && !pend) setPend(pt);
+    else if (tool && pend) {
+      setShapes((a) => [...a, { k: tool as "t" | "r", a: pend, b: pt }]);
+      setPend(null);
+    }
+  }
 
   function downloadCsv() {
     const rows = ["Date,Open,High,Low,Close,Volume,Breakout,Breakout price,Prior 20d high,Volume vs 20d avg", ...view.map((b) => `${b.date},${b.o},${b.h},${b.l},${b.c},${b.v},${b.bo ? "Yes" : ""},${b.bo ? b.bo.c : ""},${b.bo ? b.bo.p : ""},${b.bo ? b.bo.m.toFixed(1) + "x" : ""}`)];
@@ -174,6 +217,26 @@ export default function PriceHistory({ bars }: { bars: Bar[] }) {
         <span className="text-xs text-slate-400">SMA = simple moving average of closes (in bars of the chosen interval)</span>
       </div>
 
+      <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+        <span className="text-slate-500">Draw:</span>
+        {TOOLS.map((t) => (
+          <button
+            key={t.key}
+            title={t.hint}
+            onClick={() => { setTool((c) => (c === t.key ? "" : t.key)); setPend(null); }}
+            aria-pressed={tool === t.key}
+            className={`rounded-md border px-2.5 py-1 ${tool === t.key ? "border-amber-500 bg-amber-50 text-amber-800" : "border-slate-300 text-slate-500 hover:bg-slate-100"}`}
+          >
+            {t.label}
+          </button>
+        ))}
+        <button onClick={() => { setShapes((a) => a.slice(0, -1)); setPend(null); }} disabled={!shapes.length} className="rounded-md border border-slate-300 px-2.5 py-1 text-slate-500 hover:bg-slate-100 disabled:opacity-40">Undo</button>
+        <button onClick={() => { setShapes([]); setPend(null); }} disabled={!shapes.length} className="rounded-md border border-slate-300 px-2.5 py-1 text-slate-500 hover:bg-slate-100 disabled:opacity-40">Clear all</button>
+        <span className="text-xs text-slate-400">
+          {tool ? `${TOOLS.find((t) => t.key === tool)!.label}: ${pend ? "click the second point" : TOOLS.find((t) => t.key === tool)!.hint}.` : "Pick a tool, then click on the chart."} Drawings are saved in this browser.
+        </span>
+      </div>
+
       <svg
         viewBox={`0 0 ${W} ${H}`}
         className="mt-2 w-full"
@@ -181,8 +244,17 @@ export default function PriceHistory({ bars }: { bars: Bar[] }) {
           const bb = e.currentTarget.getBoundingClientRect();
           const yy = ((e.clientY - bb.top) / bb.height) * H;
           setMy(yy >= PT && yy <= PT + ph ? yy : null);
+          setMx(((e.clientX - bb.left) / bb.width) * W);
         }}
-        onMouseLeave={() => { setHover(null); setMy(null); }}
+        onClick={(e) => {
+          if (!tool) return;
+          const bb = e.currentTarget.getBoundingClientRect();
+          const yy = ((e.clientY - bb.top) / bb.height) * H;
+          const xx = ((e.clientX - bb.left) / bb.width) * W;
+          if (yy >= PT && yy <= PT + ph && xx >= PL && xx <= W - PR) place(xx, yy);
+        }}
+        style={{ cursor: tool ? "crosshair" : undefined }}
+        onMouseLeave={() => { setHover(null); setMy(null); setMx(null); }}
         role="img" aria-label="FCEPL candlestick chart">
         {ticks.map((t) => (
           <g key={t}>
@@ -221,6 +293,40 @@ export default function PriceHistory({ bars }: { bars: Bar[] }) {
             <polyline key={m.key} fill="none" stroke={m.color} strokeWidth={1.4} points={pts.map((d) => `${PL + step * d.i + step / 2},${y(d.v as number)}`).join(" ")} />
           ) : null;
         })}
+        <clipPath id="plot"><rect x={PL} y={PT} width={W - PL - PR} height={ph} /></clipPath>
+        <g clipPath="url(#plot)" pointerEvents="none">
+          {shapes.map((sh, i) => {
+            if (sh.k === "h")
+              return (
+                <g key={i}>
+                  <line x1={PL} x2={W - PR} y1={y(sh.p)} y2={y(sh.p)} stroke="#d97706" strokeWidth={1.4} />
+                  <text x={PL + 6} y={y(sh.p) - 4} fontSize="11" fontWeight="600" fill="#b45309">{sh.p.toFixed(2)}</text>
+                </g>
+              );
+            const x1 = xOf(sh.a.t), x2 = xOf(sh.b.t), y1 = y(sh.a.p), y2 = y(sh.b.p);
+            const chg = ((sh.b.p - sh.a.p) / sh.a.p) * 100;
+            const days = Math.round((sh.b.t - sh.a.t) / 864e5);
+            const label = `${sh.b.p.toFixed(2)} (${chg >= 0 ? "+" : ""}${chg.toFixed(1)}%, ${days}d)`;
+            return sh.k === "t" ? (
+              <g key={i}>
+                <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#d97706" strokeWidth={1.6} />
+                <circle cx={x1} cy={y1} r={3} fill="#d97706" />
+                <circle cx={x2} cy={y2} r={3} fill="#d97706" />
+                <text x={x2 + 6} y={y2 - 6} fontSize="11" fontWeight="600" fill="#b45309">{label}</text>
+              </g>
+            ) : (
+              <g key={i}>
+                <rect x={Math.min(x1, x2)} y={Math.min(y1, y2)} width={Math.abs(x2 - x1)} height={Math.abs(y2 - y1)} fill="#f59e0b" fillOpacity={0.12} stroke="#d97706" strokeWidth={1.2} />
+                <text x={Math.max(x1, x2) - 4} y={Math.min(y1, y2) + 13} textAnchor="end" fontSize="11" fontWeight="600" fill="#b45309">{label}</text>
+              </g>
+            );
+          })}
+          {pend && mx != null && my != null && tool === "t" && <line x1={xOf(pend.t)} y1={y(pend.p)} x2={mx} y2={my} stroke="#d97706" strokeDasharray="5 4" />}
+          {pend && mx != null && my != null && tool === "r" && (
+            <rect x={Math.min(xOf(pend.t), mx)} y={Math.min(y(pend.p), my)} width={Math.abs(mx - xOf(pend.t))} height={Math.abs(my - y(pend.p))} fill="#f59e0b" fillOpacity={0.08} stroke="#d97706" strokeDasharray="5 4" />
+          )}
+          {pend && <circle cx={xOf(pend.t)} cy={y(pend.p)} r={3.5} fill="#d97706" />}
+        </g>
         {my != null && (
           <g pointerEvents="none">
             <line x1={PL} x2={W - PR} y1={my} y2={my} stroke="#64748b" strokeDasharray="4 4" />

@@ -16,6 +16,9 @@ const sources = [
     desc: "The company's own website: brands, products, sustainability and corporate information.",
     href: "https://www.frieslandcampina.com/pk/",
     Icon: BuildingIcon,
+    logo: "/logo.png",
+    logoAlt: "FrieslandCampina Engro Pakistan Limited",
+    logoClass: "h-14 w-auto",
   },
   {
     title: "TradingView: PSX-FCEPL",
@@ -27,6 +30,12 @@ const sources = [
     logoClass: "h-8 w-auto",
   },
 ];
+
+const size: Record<string, [number, number]> = {
+  "/psx-logo.png": [435, 500],
+  "/tradingview-logo.png": [1508, 199],
+  "/logo.png": [412, 219],
+};
 
 export default function Sources() {
   return (
@@ -55,7 +64,7 @@ export default function Sources() {
               <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-400 to-sky-500" />
               <div className="flex items-start justify-between">
                 {logo ? (
-                  <Image src={logo} alt={logoAlt ?? title} width={logo.includes("trading") ? 1508 : 435} height={logo.includes("trading") ? 199 : 500} className={logoClass} />
+                  <Image src={logo} alt={logoAlt ?? title} width={size[logo][0]} height={size[logo][1]} className={logoClass} />
                 ) : (
                   <span className="grid h-12 w-12 place-items-center rounded-xl bg-emerald-50 text-emerald-600">
                     <Icon className="h-7 w-7" />

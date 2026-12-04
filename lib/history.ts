@@ -46,7 +46,9 @@ async function fetchBars(url: string): Promise<Bar[] | null> {
 
 export const getHistory = () => fetchBars(URL);
 // Full listing history (daily bars) for the price-analysis chart and CSV.
-export const getFullHistory = () => fetchBars(URL.replace("range=1y", "range=max"));
+// range=max silently returns monthly bars, so ask for daily bars with explicit dates (listing was Aug 2011).
+export const getFullHistory = () =>
+  fetchBars(`https://query1.finance.yahoo.com/v8/finance/chart/FCEPL.KA?period1=1313000000&period2=${Math.floor(Date.now() / 1000)}&interval=1d`);
 
 const mean = (a: number[]) => a.reduce((s, x) => s + x, 0) / (a.length || 1);
 

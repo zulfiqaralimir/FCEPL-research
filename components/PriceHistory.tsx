@@ -4,20 +4,57 @@ import { useState } from "react";
 import type { Bar } from "@/lib/history";
 
 const RANGES = [
-  { label: "1M", n: 21 },
-  { label: "3M", n: 63 },
-  { label: "6M", n: 126 },
-  { label: "1Y", n: 400 },
+  { label: "1M", days: 31 },
+  { label: "3M", days: 92 },
+  { label: "6M", days: 183 },
+  { label: "1Y", days: 366 },
+  { label: "3Y", days: 1096 },
+  { label: "All", days: 0 },
 ];
+const INTERVALS = [
+  { key: "D", label: "Daily" },
+  { key: "W", label: "Weekly" },
+  { key: "M", label: "Monthly" },
+] as const;
+type Interval = (typeof INTERVALS)[number]["key"];
+
+function groupKey(date: string, iv: Interval) {
+  if (iv === "M") return date.slice(0, 7);
+  const d = new Date(date + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); // Monday of that week
+  return d.toISOString().slice(0, 10);
+}
+
+function aggregate(bars: Bar[], iv: Interval): Bar[] {
+  if (iv === "D") return bars;
+  const out: Bar[] = [];
+  let key = "";
+  for (const b of bars) {
+    const k = groupKey(b.date, iv);
+    const last = out[out.length - 1];
+    if (k === key && last) {
+      last.h = Math.max(last.h, b.h);
+      last.l = Math.min(last.l, b.l);
+      last.c = b.c;
+      last.v += b.v;
+    } else {
+      out.push({ ...b });
+      key = k;
+    }
+  }
+  return out;
+}
 
 const W = 900, H = 380, PL = 52, PR = 12, PT = 12, PB = 28, VH = 60;
 
 export default function PriceHistory({ bars }: { bars: Bar[] }) {
-  const [n, setN] = useState(126);
+  const [days, setDays] = useState(183);
+  const [iv, setIv] = useState<Interval>("D");
   const [hover, setHover] = useState<number | null>(null);
   const [showAll, setShowAll] = useState(false);
 
-  const view = bars.slice(-n);
+  const cutoff = days ? new Date(Date.now() - days * 864e5).toISOString().slice(0, 10) : "";
+  const view = aggregate(bars.filter((b) => b.date >= cutoff), iv);
   const lo = Math.min(...view.map((b) => b.l));
   const hi = Math.max(...view.map((b) => b.h));
   const maxV = Math.max(...view.map((b) => b.v));
@@ -33,7 +70,7 @@ export default function PriceHistory({ bars }: { bars: Bar[] }) {
     const blob = new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `FCEPL-daily-${view[0].date}_to_${view[view.length - 1].date}.csv`;
+    a.download = `FCEPL-${INTERVALS.find((x) => x.key === iv)!.label.toLowerCase()}-${view[0].date}_to_${view[view.length - 1].date}.csv`;
     a.click();
     URL.revokeObjectURL(a.href);
   }
@@ -45,12 +82,22 @@ export default function PriceHistory({ bars }: { bars: Bar[] }) {
     <section className="mt-10 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-[family-name:var(--font-display)] text-2xl text-slate-900">Candlestick chart</h2>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {INTERVALS.map((i) => (
+            <button
+              key={i.key}
+              onClick={() => { setIv(i.key); setHover(null); }}
+              className={`rounded-full border px-3 py-1 text-sm ${iv === i.key ? "border-slate-900 bg-slate-900 text-white" : "border-slate-300 text-slate-600 hover:bg-slate-100"}`}
+            >
+              {i.label}
+            </button>
+          ))}
+          <span className="mx-1 h-5 w-px bg-slate-300" />
           {RANGES.map((r) => (
             <button
               key={r.label}
-              onClick={() => { setN(r.n); setHover(null); }}
-              className={`rounded-full px-3 py-1 text-sm ${n === r.n ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`}
+              onClick={() => { setDays(r.days); setHover(null); }}
+              className={`rounded-full px-3 py-1 text-sm ${days === r.days ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`}
             >
               {r.label}
             </button>
@@ -96,9 +143,9 @@ export default function PriceHistory({ bars }: { bars: Bar[] }) {
       </svg>
 
       <div className="mt-8 flex items-center justify-between">
-        <h3 className="font-[family-name:var(--font-display)] text-xl text-slate-900">Daily prices</h3>
+        <h3 className="font-[family-name:var(--font-display)] text-xl text-slate-900">{INTERVALS.find((x) => x.key === iv)!.label} prices</h3>
         <button onClick={() => setShowAll((s) => !s)} className="text-sm text-emerald-600 hover:underline">
-          {showAll ? "Show latest 15" : `Show all ${table.length} days`}
+          {showAll ? "Show latest 15" : `Show all ${table.length} rows`}
         </button>
       </div>
       <div className="mt-3 max-h-[480px] overflow-auto rounded-xl border border-slate-200">
@@ -124,7 +171,7 @@ export default function PriceHistory({ bars }: { bars: Bar[] }) {
           </tbody>
         </table>
       </div>
-      <p className="mt-3 text-xs text-slate-500">Source: Yahoo Finance (FCEPL.KA), refreshed hourly. The CSV holds the period selected above.</p>
+      <p className="mt-3 text-xs text-slate-500">Source: Yahoo Finance (FCEPL.KA), refreshed hourly. The CSV holds the range and interval selected above.</p>
     </section>
   );
 }

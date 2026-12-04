@@ -23,9 +23,9 @@ export type Analysis = {
 
 const URL = "https://query1.finance.yahoo.com/v8/finance/chart/FCEPL.KA?range=1y&interval=1d";
 
-export async function getHistory(): Promise<Bar[] | null> {
+async function fetchBars(url: string): Promise<Bar[] | null> {
   try {
-    const res = await fetch(URL, { headers: { "User-Agent": "Mozilla/5.0 (compatible; FCEPL-research)" }, next: { revalidate: 3600 } });
+    const res = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (compatible; FCEPL-research)" }, next: { revalidate: 3600 } });
     if (!res.ok) throw new Error(`Yahoo ${res.status}`);
     const j = await res.json();
     const r = j.chart.result[0];
@@ -42,6 +42,11 @@ export async function getHistory(): Promise<Bar[] | null> {
     return null;
   }
 }
+
+
+export const getHistory = () => fetchBars(URL);
+// Full listing history (daily bars) for the price-analysis chart and CSV.
+export const getFullHistory = () => fetchBars(URL.replace("range=1y", "range=max"));
 
 const mean = (a: number[]) => a.reduce((s, x) => s + x, 0) / (a.length || 1);
 

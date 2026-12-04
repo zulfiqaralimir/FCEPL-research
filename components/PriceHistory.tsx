@@ -178,7 +178,7 @@ export default function PriceHistory({ bars }: { bars: Bar[] }) {
           </thead>
           <tbody>
             {shown.map((b) => (
-              <tr key={b.date} className="border-t border-slate-100">
+              <tr key={b.date} className={`border-t border-slate-100 ${b.x ? "bg-amber-50" : ""}`}>
                 <td className="px-4 py-2 text-left text-slate-700">{b.date}</td>
                 <td className="px-4 py-2">{b.o.toFixed(2)}</td>
                 <td className="px-4 py-2">{b.h.toFixed(2)}</td>
